@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import Login from './Login'
+import Home from './Home'
 import LeadForm from './LeadForm'
+import CustomerPage from './CustomerPage'
 
 export default function App() {
   if (!supabase) {
@@ -34,10 +36,33 @@ function Studio({ client }: { client: SupabaseClient }) {
   return (
     <main className="page">
       <header className="topbar">
-        <span>ניהול הסטודיו</span>
+        <a href="#/">ניהול הסטודיו</a>
         <button className="link" onClick={() => client.auth.signOut({ scope: 'local' })}>יציאה</button>
       </header>
-      {approved ? <LeadForm client={client} /> : <p role="alert">למשתמש הזה אין הרשאה למערכת.</p>}
+      {approved ? <Screen client={client} /> : <p role="alert">למשתמש הזה אין הרשאה למערכת.</p>}
     </main>
   )
+}
+
+// הכתובת קובעת איזה מסך מוצג, וכך גם כפתור "חזרה" של הטלפון עובד
+function Screen({ client }: { client: SupabaseClient }) {
+  const [hash, setHash] = useState(location.hash)
+
+  useEffect(() => {
+    const update = () => {
+      setHash(location.hash)
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener('hashchange', update)
+    return () => window.removeEventListener('hashchange', update)
+  }, [])
+
+  if (hash === '#/new') return <><BackLink /><LeadForm client={client} /></>
+  const customer = hash.match(/^#\/customer\/([0-9a-f-]{36})$/)
+  if (customer) return <><BackLink /><CustomerPage key={customer[1]} client={client} id={customer[1]} /></>
+  return <Home client={client} />
+}
+
+function BackLink() {
+  return <a className="back" href="#/">→ חזרה לדף הבית</a>
 }

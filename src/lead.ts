@@ -50,13 +50,15 @@ export function cleanPhone(phone: string) {
   return phone.replace(/[\s-]/g, '')
 }
 
+export const isPhone = (phone: string) => /^05[0-9]{8}$/.test(cleanPhone(phone))
+export const isPrice = (price: string) => /^\d{1,8}(\.\d{1,2})?$/.test(price.trim())
+export const PHONE_ERROR = 'מספר הטלפון לא תקין. צריך 10 ספרות שמתחילות ב-05'
+
 export function validateLead(lead: Lead, now = new Date()): LeadErrors {
   const today = todayInIsrael(now)
   const errors: LeadErrors = {}
   if (!lead.name.trim()) errors.name = 'יש למלא שם'
-  if (!/^05[0-9]{8}$/.test(cleanPhone(lead.phone))) {
-    errors.phone = 'מספר הטלפון לא תקין. צריך 10 ספרות שמתחילות ב-05'
-  }
+  if (!isPhone(lead.phone)) errors.phone = PHONE_ERROR
   if (!lead.eventType) errors.eventType = 'יש לבחור סוג אירוע'
   if (!lead.outcome) errors.outcome = 'יש לבחור מה סוכם'
   if (lead.outcome === 'waiting') {
@@ -78,7 +80,7 @@ export function validateLead(lead: Lead, now = new Date()): LeadErrors {
     if (!lead.eventTime) errors.eventTime = 'יש לבחור שעה לאירוע'
     if (!lead.eventLocation.trim()) errors.eventLocation = 'יש למלא מקום'
     if (!lead.price.trim()) errors.price = 'יש למלא מחיר'
-    else if (!/^\d{1,8}(\.\d{1,2})?$/.test(lead.price.trim())) errors.price = 'יש לכתוב מחיר במספרים בלבד'
+    else if (!isPrice(lead.price)) errors.price = 'יש לכתוב מחיר במספרים בלבד'
   }
   return errors
 }

@@ -1,5 +1,6 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { Field, Select } from './fields'
 import { EMPTY_LEAD, EVENT_TYPES, MEETING_TYPES, OUTCOMES, leadToMeeting, leadToRow, todayInIsrael, validateLead, type Lead, type LeadErrors } from './lead'
 
 export default function LeadForm({ client }: { client: SupabaseClient }) {
@@ -111,26 +112,5 @@ export default function LeadForm({ client }: { client: SupabaseClient }) {
         <button className="primary" disabled={busy}>{busy ? 'שומר…' : 'שמירה'}</button>
       </form>
     </>
-  )
-}
-
-function Field({ name, label, required, error, children }: {
-  name: string; label: string; required?: boolean; error?: string; children: ReactNode
-}) {
-  return (
-    <div className="field">
-      <label htmlFor={name}>{label}{!required && <span className="optional"> (לא חובה)</span>}</label>
-      {children}
-      {error && <p className="error" id={`${name}-error`}>{error}</p>}
-    </div>
-  )
-}
-
-function Select({ options, ...props }: { options: Record<string, string>; id: string; value: string; onChange: (e: { target: { value: string } }) => void }) {
-  return (
-    <select {...props}>
-      <option value="">בחירה…</option>
-      {Object.entries(options).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
-    </select>
   )
 }

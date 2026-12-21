@@ -63,7 +63,9 @@
 ## מבנה ופקודות
 
 - `supabase/01_tables_and_security.sql`: הטבלאות, הבדיקות והנעילה. `02_approve_studio_user.sql`: סימון המשתמש המאושר (`app_metadata.role = studio`). `03_remove_requested_date.sql`: מסיר את "היום שהלקוח ביקש". `04_meeting_and_event_details.sql`: פרטי אירוע חובה ו-`save_lead`. שינוי בטבלאות נכתב בקובץ SQL חדש וממוספר, ורונה מריצה אותו ב-SQL Editor.
-- `src/lead.ts`: הכללים של טופס הקליטה. `src/LeadForm.tsx`: הטופס. `src/Login.tsx`: ההתחברות.
+- `src/lead.ts`: הכללים של טופס הקליטה. `src/LeadForm.tsx`: הטופס. `src/Login.tsx`: ההתחברות. `src/fields.tsx`: שדות משותפים.
+- `src/Home.tsx`: דף הבית, חיפוש ולקוחות אחרונים. `src/CustomerPage.tsx`: פרטי לקוח ועריכה, והכללים שלהם ב-`src/customer.ts`. בעריכה נשלחים רק השדות שהשתנו.
+- המסך נקבע לפי הכתובת: `#/`, `#/new`, `#/customer/<id>`. אף פעם לא שמים בכתובת שם או טלפון.
 - בסיס הנתונים קובע לבד: סטטוס טיפול לפי מה שסוכם, "טופל ב", "המצב עודכן ב", ו"לא רלוונטי" הופך ל"לא נסגר".
 - `npm run dev` מפעיל במחשב, `npm test` מריץ בדיקות, `npm run build` בודק שהגרסה מוכנה להעלאה. `npm run check-security` מנסה לגשת לטבלאות ב-Supabase האמיתי בלי התחברות ומוודא שזה נחסם; מריצים אחרי כל שינוי בטבלאות או בהרשאות.
 

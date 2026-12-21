@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import { changes, searchCustomers, showDate, toForm, validateCustomer, type Customer } from './customer'
+
+const now = new Date('2026-12-21T10:00:00Z')
+const closed: Customer = {
+  id: '1', customer_name: 'יוסי לוי', phone: '0527654321', event_type: 'brit', status: 'scheduled',
+  outcome: 'event_closed', wait_until: null, event_date: '2027-06-15', event_time: '19:00:00',
+  event_location: 'אולם', price: 4500, photographer: null, notes: null, meetings: [],
+}
+const met: Customer = {
+  ...closed, id: '2', customer_name: 'דנה כהן', phone: '0501234567', status: 'new', outcome: 'meeting_scheduled',
+  event_date: null, event_time: null, event_location: null, price: null,
+  meetings: [{ id: 'm', type: 'intro', meeting_date: '2026-12-10', meeting_time: '10:00:00' }],
+}
+
+describe('חיפוש לקוח', () => {
+  const ids = (q: string) => searchCustomers([closed, met], q).map((c) => c.id)
+  it('לפי חלק מהשם, ובכל סדר מילים', () => {
+    expect(ids('יוס')).toEqual(['1'])
+    expect(ids('כהן דנה')).toEqual(['2'])
+    expect(ids('אין כזה')).toEqual([])
+  })
+  it('לפי ספרות מהטלפון, גם עם מקף', () => {
+    expect(ids('050-123')).toEqual(['2'])
+    expect(ids('4321')).toEqual(['1'])
+  })
+})
+
+describe('עריכת לקוח', () => {
+  it('הוספת צלם שולחת רק את הצלם', () => {
+    const form = { ...toForm(closed), photographer: ' אבי ' }
+    expect(validateCustomer(form, closed, now)).toEqual({})
+    expect(changes(form, closed)).toEqual({ job: { photographer: 'אבי' }, meeting: {} })
+  })
+  it('בלי שינוי אין מה לשמור', () => {
+    expect(changes(toForm(closed), closed)).toEqual({ job: {}, meeting: {} })
+    expect(changes(toForm(met), met)).toEqual({ job: {}, meeting: {} })
+  })
+  it('אי אפשר למחוק פרט חובה של אירוע שנסגר', () => {
+    const form = { ...toForm(closed), eventDate: '', eventTime: '', eventLocation: ' ', price: '' }
+    expect(Object.keys(validateCustomer(form, closed, now)).sort())
+      .toEqual(['eventDate', 'eventLocation', 'eventTime', 'price'])
+  })
+  it('דוחה טלפון שגוי', () => {
+    expect(validateCustomer({ ...toForm(closed), phone: '050123456' }, closed, now).phone).toBeTruthy()
+  })
+  it('פגישה שעברה לא מפריעה לערוך, אבל אי אפשר להעביר אותה לעבר', () => {
+    const form = { ...toForm(met), notes: 'היה נחמד' }
+    expect(validateCustomer(form, met, now)).toEqual({})
+    expect(validateCustomer({ ...form, meetingDate: '2026-12-11' }, met, now).meetingDate).toBeTruthy()
+    const moved = { ...form, meetingDate: '2026-12-28' }
+    expect(validateCustomer(moved, met, now)).toEqual({})
+    expect(changes(moved, met).meeting).toEqual({ meeting_date: '2026-12-28' })
+  })
+  it('תאריך מוצג בצורה מוכרת', () => {
+    expect(showDate('2027-06-15')).toBe('15.6.2027')
+  })
+})
