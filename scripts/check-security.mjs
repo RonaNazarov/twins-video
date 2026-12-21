@@ -49,6 +49,8 @@ for (const table of ['jobs', 'meetings']) {
 
 const rpc = await call('/rest/v1/rpc/save_lead', 'POST', { lead, meeting: null })
 report('שמירת פנייה בלי התחברות נחסמת', rpc.body?.code === '42501', `${rpc.status} ${rpc.body?.code ?? ''} ${rpc.body?.message ?? ''}`)
+const edit = await call('/rest/v1/rpc/update_customer', 'POST', { job_id: '00000000-0000-0000-0000-000000000000', job: { notes: 'x' }, meeting: null })
+report('עדכון לקוח בלי התחברות נחסם', edit.body?.code === '42501', `${edit.status} ${edit.body?.code ?? ''} ${edit.body?.message ?? ''}`)
 
 console.log(failed ? `${failed} בדיקות נכשלו` : 'כל הבדיקות עברו')
 process.exitCode = failed ? 1 : 0

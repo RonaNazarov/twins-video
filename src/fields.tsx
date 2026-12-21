@@ -14,10 +14,11 @@ export function Field({ name, label, required, missing, error, children }: {
   )
 }
 
+/** רשימת בחירה. "בחירה…" מופיע רק כשעוד לא נבחר כלום */
 export function Select({ options, ...props }: { options: Record<string, string>; id: string; value: string; onChange: (e: { target: { value: string } }) => void }) {
   return (
     <select {...props}>
-      <option value="">בחירה…</option>
+      {!props.value && <option value="">בחירה…</option>}
       {Object.entries(options).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
     </select>
   )

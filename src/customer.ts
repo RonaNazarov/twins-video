@@ -1,4 +1,4 @@
-// הכללים של חיפוש ועריכת לקוח קיים. אותן בדיקות קיימות גם בבסיס הנתונים.
+// הכללים של חיפוש ועריכת לקוח קיים. אותן בדיקות קיימות גם בבסיס הנתונים (קובץ 05).
 import { PHONE_ERROR, cleanPhone, isPhone, isPrice, timeInIsrael, todayInIsrael } from './lead'
 
 export const STATUSES: Record<string, string> = {
@@ -9,6 +9,17 @@ export const STATUSES: Record<string, string> = {
   ready: 'מוכן',
   delivered: 'נמסר',
   not_closed: 'לא נסגר',
+  cancelled: 'האירוע בוטל',
+}
+
+// אחרי שנסגר אירוע: לאן אפשר לעבור מכל מצב. צעד קדימה, צעד אחורה לתיקון טעות, וביטול לפני הצילום
+const NEXT_STATUSES: Record<string, string[]> = {
+  scheduled: ['photographed', 'cancelled'],
+  photographed: ['scheduled', 'editing'],
+  editing: ['photographed', 'ready'],
+  ready: ['editing', 'delivered'],
+  delivered: ['ready'],
+  cancelled: ['scheduled'],
 }
 
 export type CustomerSummary = {
@@ -33,6 +44,14 @@ export type Customer = CustomerSummary & {
   meetings: Meeting[]
 }
 
+/** שלב 1: עוד לא נסגר אירוע, ומעדכנים "מה סוכם". שלב 2: מעדכנים את מצב העבודה */
+export const beforeClosing = (c: Customer) => c.status === 'new' || c.status === 'not_closed'
+
+/** המצבים שאפשר לבחור, כשהמצב הנוכחי ראשון */
+export function statusOptions(current: string): Record<string, string> {
+  return Object.fromEntries([current, ...(NEXT_STATUSES[current] ?? [])].map((s) => [s, STATUSES[s]]))
+}
+
 /** מחפש לפי חלק מהשם, או לפי כמה ספרות מהטלפון */
 export function searchCustomers<T extends CustomerSummary>(customers: T[], query: string): T[] {
   const words = query.trim().toLowerCase().split(/\s+/)
@@ -53,10 +72,15 @@ export function showDate(date: string) {
 export function toForm(c: Customer) {
   const meeting = c.meetings[0]
   return {
+    outcome: c.outcome ?? '',
+    status: c.status,
     name: c.customer_name,
     phone: c.phone,
     eventType: c.event_type,
     waitUntil: c.wait_until ?? '',
+    newMeetingType: '',
+    newMeetingDate: '',
+    newMeetingTime: '',
     meetingType: meeting?.type ?? '',
     meetingDate: meeting?.meeting_date ?? '',
     meetingTime: meeting?.meeting_time.slice(0, 5) ?? '',
@@ -72,36 +96,49 @@ export function toForm(c: Customer) {
 export type CustomerForm = ReturnType<typeof toForm>
 export type CustomerErrors = Partial<Record<keyof CustomerForm, string>>
 
-/** אירוע שנסגר חייב את כל פרטי האירוע */
-export const isClosed = (c: Customer) =>
-  c.outcome === 'event_closed' || !['new', 'not_closed'].includes(c.status)
+/** מה המסך מציג, לפי מה שנבחר בטופס */
+export function visible(form: CustomerForm, c: Customer) {
+  const stage1 = beforeClosing(c)
+  const newMeeting = stage1 && form.outcome === 'meeting_scheduled' && c.outcome !== 'meeting_scheduled'
+  const closed = !stage1 || form.outcome === 'event_closed'
+  return {
+    stage1,
+    newMeeting,
+    waiting: stage1 && form.outcome === 'waiting',
+    meeting: c.meetings.length > 0 && !newMeeting,
+    closed,
+    event: closed || !!c.event_date,
+  }
+}
 
 export function validateCustomer(form: CustomerForm, c: Customer, now = new Date()): CustomerErrors {
   const today = todayInIsrael(now)
   const old = toForm(c)
+  const show = visible(form, c)
   const errors: CustomerErrors = {}
   // תאריך שלא השתנה לא נבדק, כדי שאפשר יהיה לערוך לקוח גם אחרי האירוע
-  const past = (field: 'waitUntil' | 'meetingDate' | 'eventDate') =>
-    form[field] !== old[field] && form[field] < today
+  const past = (field: 'waitUntil' | 'eventDate') => form[field] !== old[field] && form[field] < today
+  const meetingRules = (type: 'meetingType' | 'newMeetingType', date: 'meetingDate' | 'newMeetingDate',
+    time: 'meetingTime' | 'newMeetingTime') => {
+    const moved = form[date] !== old[date] || form[time] !== old[time]
+    if (!form[type]) errors[type] = 'יש לבחור סוג פגישה'
+    if (!form[date]) errors[date] = 'יש לבחור תאריך לפגישה'
+    else if (moved && form[date] < today) errors[date] = 'יש לבחור תאריך עתידי'
+    if (!form[time]) errors[time] = 'יש לבחור שעה לפגישה'
+    else if (moved && form[date] === today && form[time] <= timeInIsrael(now)) errors[time] = 'השעה הזו כבר עברה'
+  }
 
-  if (!form.name.trim()) errors.name = 'יש למלא שם'
-  if (!isPhone(form.phone)) errors.phone = PHONE_ERROR
-  if (!form.eventType) errors.eventType = 'יש לבחור סוג אירוע'
-  if (c.outcome === 'waiting') {
+  if (show.stage1 && !form.outcome && c.outcome) errors.outcome = 'יש לבחור מה סוכם'
+  if (show.waiting) {
     if (!form.waitUntil) errors.waitUntil = 'יש לבחור עד מתי לחכות'
     else if (past('waitUntil')) errors.waitUntil = 'יש לבחור תאריך עתידי'
   }
-  if (c.meetings[0]) {
-    const moved = form.meetingDate !== old.meetingDate || form.meetingTime !== old.meetingTime
-    if (!form.meetingType) errors.meetingType = 'יש לבחור סוג פגישה'
-    if (!form.meetingDate) errors.meetingDate = 'יש לבחור תאריך לפגישה'
-    else if (moved && form.meetingDate < today) errors.meetingDate = 'יש לבחור תאריך עתידי'
-    if (!form.meetingTime) errors.meetingTime = 'יש לבחור שעה לפגישה'
-    else if (moved && form.meetingDate === today && form.meetingTime <= timeInIsrael(now)) {
-      errors.meetingTime = 'השעה הזו כבר עברה'
-    }
-  }
-  if (isClosed(c)) {
+  if (show.newMeeting) meetingRules('newMeetingType', 'newMeetingDate', 'newMeetingTime')
+  if (!form.name.trim()) errors.name = 'יש למלא שם'
+  if (!isPhone(form.phone)) errors.phone = PHONE_ERROR
+  if (!form.eventType) errors.eventType = 'יש לבחור סוג אירוע'
+  if (show.meeting) meetingRules('meetingType', 'meetingDate', 'meetingTime')
+  if (show.closed) {
     if (!form.eventDate) errors.eventDate = 'יש לבחור תאריך לאירוע'
     if (!form.eventTime) errors.eventTime = 'יש לבחור שעה לאירוע'
     if (!form.eventLocation.trim()) errors.eventLocation = 'יש למלא מקום'
@@ -112,26 +149,35 @@ export function validateCustomer(form: CustomerForm, c: Customer, now = new Date
   return errors
 }
 
-/** רק מה שהשתנה, מחולק לפי הטבלה שאליה הוא נשמר */
+/** מה לשלוח ל-update_customer: רק מה שהשתנה, ופגישה רק אם יש מה לשמור בה */
 export function changes(form: CustomerForm, c: Customer) {
-  const toRows = (f: CustomerForm) => ({
-    job: {
-      customer_name: f.name.trim(),
-      phone: cleanPhone(f.phone),
-      event_type: f.eventType,
-      wait_until: f.waitUntil || null,
-      event_date: f.eventDate || null,
-      event_time: f.eventTime || null,
-      event_location: f.eventLocation.trim() || null,
-      price: f.price.trim() ? Number(f.price) : null,
-      photographer: f.photographer.trim() || null,
-      notes: f.notes.trim() || null,
-    },
-    meeting: { type: f.meetingType, meeting_date: f.meetingDate, meeting_time: f.meetingTime },
+  const show = visible(form, c)
+  const toJob = (f: CustomerForm) => ({
+    // בשלב 1 מעדכנים "מה סוכם" והמצב נקבע ממנו. בשלב 2 מעדכנים את המצב בלבד
+    ...(show.stage1 ? { outcome: f.outcome || null } : { status: f.status }),
+    customer_name: f.name.trim(),
+    phone: cleanPhone(f.phone),
+    event_type: f.eventType,
+    wait_until: f.waitUntil || null,
+    event_date: f.eventDate || null,
+    event_time: f.eventTime || null,
+    event_location: f.eventLocation.trim() || null,
+    price: f.price.trim() ? Number(f.price) : null,
+    photographer: f.photographer.trim() || null,
+    notes: f.notes.trim() || null,
   })
   const diff = <T extends object>(before: T, after: T) =>
     Object.fromEntries(Object.entries(after).filter(([key, value]) => before[key as keyof T] !== value))
-  const before = toRows(toForm(c))
-  const after = toRows(form)
-  return { job: diff(before.job, after.job), meeting: diff(before.meeting, after.meeting) }
+  const job = diff(toJob(toForm(c)), toJob(form))
+
+  let meeting: Record<string, unknown> | null = null
+  if (show.newMeeting) {
+    meeting = { type: form.newMeetingType, meeting_date: form.newMeetingDate, meeting_time: form.newMeetingTime }
+  } else if (show.meeting) {
+    const old = toForm(c)
+    const pick = (f: CustomerForm) => ({ type: f.meetingType, meeting_date: f.meetingDate, meeting_time: f.meetingTime })
+    const changed = diff(pick(old), pick(form))
+    if (Object.keys(changed).length) meeting = { id: c.meetings[0].id, ...changed }
+  }
+  return { job, meeting }
 }

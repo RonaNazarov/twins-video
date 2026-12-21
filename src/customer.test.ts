@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { changes, searchCustomers, showDate, toForm, validateCustomer, type Customer } from './customer'
+import {
+  changes, searchCustomers, showDate, statusOptions, toForm, validateCustomer, visible, type Customer,
+} from './customer'
 
 const now = new Date('2026-12-21T10:00:00Z')
 const closed: Customer = {
@@ -12,6 +14,7 @@ const met: Customer = {
   event_date: null, event_time: null, event_location: null, price: null,
   meetings: [{ id: 'm', type: 'intro', meeting_date: '2026-12-10', meeting_time: '10:00:00' }],
 }
+const waiting: Customer = { ...met, id: '3', outcome: 'waiting', wait_until: '2026-12-25', meetings: [] }
 
 describe('חיפוש לקוח', () => {
   const ids = (q: string) => searchCustomers([closed, met], q).map((c) => c.id)
@@ -30,11 +33,11 @@ describe('עריכת לקוח', () => {
   it('הוספת צלם שולחת רק את הצלם', () => {
     const form = { ...toForm(closed), photographer: ' אבי ' }
     expect(validateCustomer(form, closed, now)).toEqual({})
-    expect(changes(form, closed)).toEqual({ job: { photographer: 'אבי' }, meeting: {} })
+    expect(changes(form, closed)).toEqual({ job: { photographer: 'אבי' }, meeting: null })
   })
   it('בלי שינוי אין מה לשמור', () => {
-    expect(changes(toForm(closed), closed)).toEqual({ job: {}, meeting: {} })
-    expect(changes(toForm(met), met)).toEqual({ job: {}, meeting: {} })
+    expect(changes(toForm(closed), closed)).toEqual({ job: {}, meeting: null })
+    expect(changes(toForm(met), met)).toEqual({ job: {}, meeting: null })
   })
   it('אי אפשר למחוק פרט חובה של אירוע שנסגר', () => {
     const form = { ...toForm(closed), eventDate: '', eventTime: '', eventLocation: ' ', price: '' }
@@ -50,9 +53,49 @@ describe('עריכת לקוח', () => {
     expect(validateCustomer({ ...form, meetingDate: '2026-12-11' }, met, now).meetingDate).toBeTruthy()
     const moved = { ...form, meetingDate: '2026-12-28' }
     expect(validateCustomer(moved, met, now)).toEqual({})
-    expect(changes(moved, met).meeting).toEqual({ meeting_date: '2026-12-28' })
+    expect(changes(moved, met).meeting).toEqual({ id: 'm', meeting_date: '2026-12-28' })
   })
   it('תאריך מוצג בצורה מוכרת', () => {
     expect(showDate('2027-06-15')).toBe('15.6.2027')
+  })
+})
+
+describe('שלב 1: מה סוכם', () => {
+  it('לקוח שעוד לא סגר מעדכן "מה סוכם", לא מצב', () => {
+    expect(visible(toForm(waiting), waiting).stage1).toBe(true)
+    expect(changes({ ...toForm(waiting), outcome: 'not_relevant' }, waiting).job).toEqual({ outcome: 'not_relevant' })
+  })
+  it('סגירת אירוע דורשת את פרטי האירוע ושולחת אותם יחד', () => {
+    const form = { ...toForm(waiting), outcome: 'event_closed' }
+    expect(Object.keys(validateCustomer(form, waiting, now)))
+      .toEqual(['eventDate', 'eventTime', 'eventLocation', 'price'])
+    const full = { ...form, eventDate: '2027-01-10', eventTime: '20:00', eventLocation: 'גן', price: '3000' }
+    expect(validateCustomer(full, waiting, now)).toEqual({})
+    expect(changes(full, waiting).job).toEqual({
+      outcome: 'event_closed', event_date: '2027-01-10', event_time: '20:00', event_location: 'גן', price: 3000,
+    })
+  })
+  it('קביעת פגישה ללקוח קיים יוצרת פגישה חדשה', () => {
+    const form = { ...toForm(waiting), outcome: 'meeting_scheduled' }
+    expect(Object.keys(validateCustomer(form, waiting, now)))
+      .toEqual(['newMeetingType', 'newMeetingDate', 'newMeetingTime'])
+    const full = { ...form, newMeetingType: 'intro', newMeetingDate: '2026-12-30', newMeetingTime: '18:00' }
+    expect(changes(full, waiting)).toEqual({
+      job: { outcome: 'meeting_scheduled' },
+      meeting: { type: 'intro', meeting_date: '2026-12-30', meeting_time: '18:00' },
+    })
+  })
+})
+
+describe('שלב 2: מצב העבודה', () => {
+  it('לקוח שסגר מעדכן מצב, לא "מה סוכם"', () => {
+    expect(visible(toForm(closed), closed).stage1).toBe(false)
+    expect(changes({ ...toForm(closed), status: 'photographed' }, closed).job).toEqual({ status: 'photographed' })
+  })
+  it('מוצגים רק הצעדים שמותרים', () => {
+    expect(Object.values(statusOptions('scheduled'))).toEqual(['האירוע נקבע', 'צולם', 'האירוע בוטל'])
+    expect(Object.values(statusOptions('editing'))).toEqual(['בעריכה', 'צולם', 'מוכן'])
+    expect(Object.values(statusOptions('delivered'))).toEqual(['נמסר', 'מוכן'])
+    expect(Object.values(statusOptions('cancelled'))).toEqual(['האירוע בוטל', 'האירוע נקבע'])
   })
 })

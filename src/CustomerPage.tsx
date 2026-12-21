@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
-  STATUSES, changes, isClosed, toForm, validateCustomer,
+  STATUSES, changes, statusOptions, toForm, validateCustomer, visible,
   type Customer, type CustomerErrors, type CustomerForm,
 } from './customer'
 import { Field, Select } from './fields'
-import { EVENT_TYPES, MEETING_TYPES, OUTCOMES } from './lead'
+import { EVENT_TYPES, MEETING_TYPES, OUTCOMES, todayInIsrael } from './lead'
 
 const load = (client: SupabaseClient, id: string) =>
   client.from('jobs')
@@ -53,26 +53,24 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
       return
     }
     const { job, meeting } = changes(form, customer)
-    if (!Object.keys(job).length && !Object.keys(meeting).length) {
+    if (!Object.keys(job).length && !meeting) {
       setMessage('אין שינויים לשמור')
       return
     }
     setBusy(true)
-    // single() מחזיר שגיאה אם אף שורה לא עודכנה, ולכן "נשמר" מופיע רק כשבאמת נשמר
-    const results = [
-      Object.keys(job).length ? await client.from('jobs').update(job).eq('id', id).select('id').single() : null,
-      Object.keys(meeting).length
-        ? await client.from('meetings').update(meeting).eq('id', customer.meetings[0].id).select('id').single()
-        : null,
-    ]
-    const fresh = await load(client, id)
-    setBusy(false)
-    if (fresh.data) setCustomer(fresh.data)
-    if (results.some((r) => r?.error)) {
-      setFailed('לא כל השינויים נשמרו. הפרטים עדיין בטופס, ואפשר לנסות שוב')
+    // פונקציה ב-Supabase שמעדכנת את הלקוח ואת הפגישה יחד: או הכול, או כלום (קובץ 05)
+    const { error } = await client.rpc('update_customer', { job_id: id, job, meeting })
+    if (error) {
+      setBusy(false)
+      setFailed('השינויים לא נשמרו. הפרטים עדיין בטופס, ואפשר לנסות שוב')
       return
     }
-    if (fresh.data) setForm(toForm(fresh.data))
+    const fresh = await load(client, id)
+    setBusy(false)
+    if (fresh.data) {
+      setCustomer(fresh.data)
+      setForm(toForm(fresh.data))
+    }
     setMessage('השינויים נשמרו')
   }
 
@@ -84,7 +82,8 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
     onChange: (e: { target: { value: string } }) => set(field, e.target.value),
   })
 
-  const closed = isClosed(customer)
+  const show = visible(form, customer)
+  const today = todayInIsrael()
 
   return (
     <>
@@ -94,6 +93,35 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
         {customer.outcome && ` · סוכם: ${OUTCOMES[customer.outcome as keyof typeof OUTCOMES]}`}
       </p>
       <form onSubmit={submit} noValidate>
+        {show.stage1 ? (
+          <Field name="outcome" label="מה סוכם" required error={errors.outcome}>
+            <Select {...bind('outcome')} options={OUTCOMES} />
+          </Field>
+        ) : (
+          <Field name="status" label="מצב העבודה" required error={errors.status}>
+            <Select {...bind('status')} options={statusOptions(customer.status)} />
+          </Field>
+        )}
+        {show.waiting && (
+          <Field name="waitUntil" label="לחכות עד" required error={errors.waitUntil}>
+            <input {...bind('waitUntil')} type="date" min={today} />
+          </Field>
+        )}
+        {show.newMeeting && (
+          <>
+            <Field name="newMeetingType" label="סוג הפגישה" required error={errors.newMeetingType}>
+              <Select {...bind('newMeetingType')} options={MEETING_TYPES} />
+            </Field>
+            <Field name="newMeetingDate" label="תאריך הפגישה" required error={errors.newMeetingDate}>
+              <input {...bind('newMeetingDate')} type="date" min={today} />
+            </Field>
+            <Field name="newMeetingTime" label="שעת הפגישה" required error={errors.newMeetingTime}>
+              <input {...bind('newMeetingTime')} type="time" />
+            </Field>
+          </>
+        )}
+
+        <h2>פרטי הלקוח</h2>
         <Field name="name" label="שם הלקוח" required error={errors.name}>
           <input {...bind('name')} autoComplete="off" />
         </Field>
@@ -103,13 +131,8 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
         <Field name="eventType" label="סוג אירוע" required error={errors.eventType}>
           <Select {...bind('eventType')} options={EVENT_TYPES} />
         </Field>
-        {customer.outcome === 'waiting' && (
-          <Field name="waitUntil" label="לחכות עד" required error={errors.waitUntil}>
-            <input {...bind('waitUntil')} type="date" />
-          </Field>
-        )}
 
-        {customer.meetings.length > 0 && (
+        {show.meeting && (
           <>
             <h2>הפגישה</h2>
             <Field name="meetingType" label="סוג הפגישה" required error={errors.meetingType}>
@@ -125,18 +148,18 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
         )}
 
         <h2>האירוע</h2>
-        {(closed || customer.event_date) && (
+        {show.event && (
           <>
-            <Field name="eventDate" label="תאריך האירוע" required={closed} error={errors.eventDate}>
+            <Field name="eventDate" label="תאריך האירוע" required={show.closed} error={errors.eventDate}>
               <input {...bind('eventDate')} type="date" />
             </Field>
-            <Field name="eventTime" label="שעת האירוע" required={closed} error={errors.eventTime}>
+            <Field name="eventTime" label="שעת האירוע" required={show.closed} error={errors.eventTime}>
               <input {...bind('eventTime')} type="time" />
             </Field>
-            <Field name="eventLocation" label="מקום האירוע" required={closed} error={errors.eventLocation}>
+            <Field name="eventLocation" label="מקום האירוע" required={show.closed} error={errors.eventLocation}>
               <input {...bind('eventLocation')} autoComplete="off" />
             </Field>
-            <Field name="price" label="מחיר שסוכם (₪)" required={closed} error={errors.price}>
+            <Field name="price" label="מחיר שסוכם (₪)" required={show.closed} error={errors.price}>
               <input {...bind('price')} inputMode="decimal" dir="ltr" autoComplete="off" />
             </Field>
           </>
