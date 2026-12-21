@@ -88,9 +88,11 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
   return (
     <>
       <h1>{customer.customer_name}</h1>
+      {/* לפני שנסגר: מה סוכם. אחרי שנסגר: רק מצב העבודה, כי "מה סוכם" כבר לא משתנה */}
       <p className="summary">
-        {STATUSES[customer.status]}
-        {customer.outcome && ` · סוכם: ${OUTCOMES[customer.outcome as keyof typeof OUTCOMES]}`}
+        {show.stage1 && customer.outcome
+          ? `סוכם: ${OUTCOMES[customer.outcome as keyof typeof OUTCOMES]}`
+          : STATUSES[customer.status]}
       </p>
       <form onSubmit={submit} noValidate>
         {show.stage1 ? (
