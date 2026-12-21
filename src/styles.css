@@ -1,0 +1,39 @@
+:root {
+  --ink: #1d2326;
+  --muted: #5b666b;
+  --line: #b9c2c5;
+  --paper: #f5f7f7;
+  --accent: #0f5c63;
+  --error: #b3261e;
+  --success: #17653a;
+  font-family: 'Segoe UI', system-ui, Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.page { max-width: 32rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
+.topbar { display: flex; justify-content: space-between; align-items: center; color: var(--muted); }
+h1 { font-size: 1.6rem; margin: 1rem 0; }
+form { display: grid; gap: 1rem; }
+label { display: grid; gap: .35rem; font-weight: 600; }
+.field { display: grid; gap: .35rem; }
+.field label { display: block; }
+.optional { font-weight: 400; color: var(--muted); }
+p { margin: 0; }
+/* 16px ומעלה, כדי שהאייפון לא יעשה זום כשנוגעים בשדה */
+input, select, textarea {
+  width: 100%; min-height: 48px; padding: .6rem .75rem;
+  font: inherit; font-weight: 400; color: inherit; background: #fff;
+  border: 1px solid var(--line); border-radius: 8px;
+}
+input[dir='ltr'] { text-align: right; }
+[aria-invalid='true'] { border-color: var(--error); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+button { font: inherit; cursor: pointer; min-height: 48px; border-radius: 8px; }
+.primary { background: var(--accent); color: #fff; border: 0; font-weight: 600; }
+.primary:disabled { opacity: .6; cursor: default; }
+.link { background: none; border: 0; color: var(--accent); padding: 0 .5rem; }
+.error { color: var(--error); font-weight: 400; }
+.success { color: var(--success); font-weight: 600; }
+.success:empty { display: none; }
