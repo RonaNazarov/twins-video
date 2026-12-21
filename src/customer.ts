@@ -12,15 +12,9 @@ export const STATUSES: Record<string, string> = {
   cancelled: 'האירוע בוטל',
 }
 
-// אחרי שנסגר אירוע: לאן אפשר לעבור מכל מצב. צעד קדימה, צעד אחורה לתיקון טעות, וביטול לפני הצילום
-const NEXT_STATUSES: Record<string, string[]> = {
-  scheduled: ['photographed', 'cancelled'],
-  photographed: ['scheduled', 'editing'],
-  editing: ['photographed', 'ready'],
-  ready: ['editing', 'delivered'],
-  delivered: ['ready'],
-  cancelled: ['scheduled'],
-}
+// אחרי שנסגר אירוע העבודה מתקדמת בתור הזה. מותר צעד קדימה, צעד אחורה לתיקון טעות, וביטול לפני הצילום.
+// אותם כללים נבדקים גם בבסיס הנתונים (קובץ 05)
+const ORDER = ['scheduled', 'photographed', 'editing', 'ready', 'delivered']
 
 export type CustomerSummary = {
   id: string
@@ -47,9 +41,20 @@ export type Customer = CustomerSummary & {
 /** שלב 1: עוד לא נסגר אירוע, ומעדכנים "מה סוכם". שלב 2: מעדכנים את מצב העבודה */
 export const beforeClosing = (c: Customer) => c.status === 'new' || c.status === 'not_closed'
 
-/** המצבים שאפשר לבחור, כשהמצב הנוכחי ראשון */
+/** המצבים שאפשר לבחור: המצב הנוכחי, השלב הבא, ביטול, ובסוף חזרה אחורה */
 export function statusOptions(current: string): Record<string, string> {
-  return Object.fromEntries([current, ...(NEXT_STATUSES[current] ?? [])].map((s) => [s, STATUSES[s]]))
+  const options: Record<string, string> = { [current]: `${STATUSES[current]} (המצב הנוכחי)` }
+  const back = (status: string) => { options[status] = `↩ חזרה ל"${STATUSES[status]}" (תיקון טעות)` }
+  if (current === 'cancelled') {
+    back('scheduled')
+    return options
+  }
+  const i = ORDER.indexOf(current)
+  if (i < 0) return options
+  if (ORDER[i + 1]) options[ORDER[i + 1]] = `← ${STATUSES[ORDER[i + 1]]} (השלב הבא)`
+  if (current === 'scheduled') options.cancelled = STATUSES.cancelled
+  if (i > 0) back(ORDER[i - 1])
+  return options
 }
 
 /** מחפש לפי חלק מהשם, או לפי כמה ספרות מהטלפון */

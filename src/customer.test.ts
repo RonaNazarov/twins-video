@@ -92,10 +92,15 @@ describe('שלב 2: מצב העבודה', () => {
     expect(visible(toForm(closed), closed).stage1).toBe(false)
     expect(changes({ ...toForm(closed), status: 'photographed' }, closed).job).toEqual({ status: 'photographed' })
   })
-  it('מוצגים רק הצעדים שמותרים', () => {
-    expect(Object.values(statusOptions('scheduled'))).toEqual(['האירוע נקבע', 'צולם', 'האירוע בוטל'])
-    expect(Object.values(statusOptions('editing'))).toEqual(['בעריכה', 'צולם', 'מוכן'])
-    expect(Object.values(statusOptions('delivered'))).toEqual(['נמסר', 'מוכן'])
-    expect(Object.values(statusOptions('cancelled'))).toEqual(['האירוע בוטל', 'האירוע נקבע'])
+  it('מוצגים רק הצעדים שמותרים, עם סימון של השלב הבא ושל החזרה', () => {
+    expect(statusOptions('scheduled')).toEqual({
+      scheduled: 'האירוע נקבע (המצב הנוכחי)', photographed: '← צולם (השלב הבא)', cancelled: 'האירוע בוטל',
+    })
+    expect(Object.values(statusOptions('photographed')))
+      .toEqual(['צולם (המצב הנוכחי)', '← בעריכה (השלב הבא)', '↩ חזרה ל"האירוע נקבע" (תיקון טעות)'])
+    expect(Object.keys(statusOptions('editing'))).toEqual(['editing', 'ready', 'photographed'])
+    expect(Object.values(statusOptions('delivered'))).toEqual(['נמסר (המצב הנוכחי)', '↩ חזרה ל"מוכן" (תיקון טעות)'])
+    expect(Object.values(statusOptions('cancelled')))
+      .toEqual(['האירוע בוטל (המצב הנוכחי)', '↩ חזרה ל"האירוע נקבע" (תיקון טעות)'])
   })
 })
