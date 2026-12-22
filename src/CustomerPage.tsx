@@ -6,11 +6,12 @@ import {
 } from './customer'
 import { Field, Select } from './fields'
 import { EVENT_TYPES, MEETING_TYPES, OUTCOMES, todayInIsrael } from './lead'
+import { linkMessage, personalLink, whatsappTo } from './personal'
 
 const load = (client: SupabaseClient, id: string) =>
   client.from('jobs')
     .select(`id, customer_name, phone, event_type, status, source, outcome, wait_until, event_date, event_time,
-      event_location, price, photographer, notes, meetings (id, type, meeting_date, meeting_time)`)
+      event_location, price, photographer, notes, personal_code, meetings (id, type, meeting_date, meeting_time)`)
     .eq('id', id)
     .order('meeting_date', { referencedTable: 'meetings', ascending: false })
     .single<Customer>()
@@ -94,6 +95,10 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
           ? `סוכם: ${OUTCOMES[customer.outcome as keyof typeof OUTCOMES]}`
           : newFromWebsite(customer) ? 'פנייה חדשה מהאתר. ההודעה של הלקוח בהערות' : STATUSES[customer.status]}
       </p>
+      {/* הקישור האישי עובד רק אחרי שנסגר אירוע, ולא כשהוא בוטל (קובץ 07) */}
+      {!show.stage1 && customer.status !== 'cancelled' && customer.personal_code && (
+        <PersonalLink phone={customer.phone} code={customer.personal_code} />
+      )}
       <form onSubmit={submit} noValidate>
         {show.stage1 ? (
           <Field name="outcome" label="מה סוכם" required error={errors.outcome}>
@@ -179,5 +184,30 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
         <button className="primary" disabled={busy}>{busy ? 'שומר…' : 'שמירת שינויים'}</button>
       </form>
     </>
+  )
+}
+
+/** הקישור לעמוד האישי, שהצלם שולח ללקוח */
+function PersonalLink({ phone, code }: { phone: string; code: string }) {
+  const [copied, setCopied] = useState('')
+  const link = personalLink(code)
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link)
+      setCopied('הקישור הועתק')
+    } catch {
+      setCopied('ההעתקה לא הצליחה. אפשר לשלוח בוואטסאפ')
+    }
+  }
+
+  return (
+    <section className="personal">
+      <h2>העמוד האישי של הלקוח</h2>
+      <p>הלקוח רואה שם רק את מצב העבודה ומתי הוא עודכן.</p>
+      <a className="secondary" href={whatsappTo(phone, linkMessage(link))} target="_blank" rel="noopener">שליחת הקישור בוואטסאפ</a>
+      <button type="button" className="secondary" onClick={copy}>העתקת הקישור</button>
+      <p className="success" role="status">{copied}</p>
+    </section>
   )
 }

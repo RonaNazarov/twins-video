@@ -57,5 +57,9 @@ report('עדכון לקוח בלי התחברות נחסם', edit.body?.code ===
 const contact = await call('/rest/v1/rpc/submit_contact', 'POST', { customer_name: 'בדיקת אבטחה', phone: '123', event_type: 'other' })
 report('הטופס בדף הנחיתה דוחה טלפון לא תקין', contact.body?.code === '23514', `${contact.status} ${contact.body?.code ?? ''} ${contact.body?.message ?? ''}`)
 
+// העמוד האישי: קוד מומצא מחזיר תשובה ריקה, בלי לגלות שום דבר
+const status = await call('/rest/v1/rpc/job_status', 'POST', { code: crypto.randomUUID() })
+report('העמוד האישי עם קוד מומצא לא מחזיר כלום', status.status === 200 && Array.isArray(status.body) && status.body.length === 0, `${status.status} ${JSON.stringify(status.body)}`)
+
 console.log(failed ? `${failed} בדיקות נכשלו` : 'כל הבדיקות עברו')
 process.exitCode = failed ? 1 : 0

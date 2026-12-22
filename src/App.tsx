@@ -6,6 +6,7 @@ import Home from './Home'
 import LeadForm from './LeadForm'
 import CustomerPage from './CustomerPage'
 import Landing from './Landing'
+import StatusPage from './StatusPage'
 
 // הכתובת קובעת איזה מסך מוצג, וכך גם כפתור "חזרה" של הטלפון עובד.
 // הכתובת הראשית היא דף הנחיתה ללקוחות. מסכי הניהול מתחילים ב-#/admin
@@ -23,6 +24,9 @@ export default function App() {
     return () => window.removeEventListener('hashchange', update)
   }, [])
 
+  // העמוד האישי של הלקוח: #/status/<קוד אישי>. פתוח בלי התחברות
+  const personal = hash.match(/^#\/status\/([0-9a-f-]{36})$/i)
+  if (personal) return <StatusPage key={personal[1]} client={supabase} code={personal[1]} />
   if (!isStudio(hash)) return <Landing client={supabase} />
   if (!supabase) {
     return (

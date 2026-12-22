@@ -40,6 +40,7 @@ export type Customer = CustomerSummary & {
   price: number | null
   photographer: string | null
   notes: string | null
+  personal_code?: string
   meetings: Meeting[]
 }
 
