@@ -126,3 +126,19 @@ describe('הקישור לדרייב והרשימה "לשלוח הודעה"', () 
     expect(needsReadyMessage({ status: 'editing', ready_message_sent_at: null })).toBe(false)
   })
 })
+
+describe('שדה הקישור לדרייב', () => {
+  const base = {
+    id: '1', customer_name: 'לקוח', phone: '0501234567', event_type: 'wedding', event_date: '2099-01-01', status: 'ready',
+    outcome: 'event_closed', wait_until: null, event_time: '19:00', event_location: 'אולם', price: 1, photographer: null,
+    notes: null, meetings: [], drive_link: 'https://drive.google.com/x',
+  }
+  it('מוצג רק ב"מוכן" וב"נמסר", גם כשכבר נשמר קישור', () => {
+    expect(visible(toForm(base), base).delivery).toBe(true)
+    const editing = { ...base, status: 'editing' }
+    expect(visible(toForm(editing), editing).delivery).toBe(false)
+  })
+  it('חזרה ל"בעריכה" לא מוחקת את הקישור', () => {
+    expect(changes({ ...toForm(base), status: 'editing' }, base).job).toEqual({ status: 'editing' })
+  })
+})

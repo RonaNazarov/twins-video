@@ -129,8 +129,8 @@ export function visible(form: CustomerForm, c: Customer) {
     meeting: c.meetings.length > 0 && !newMeeting,
     closed,
     event: closed || !!c.event_date,
-    // הקישור לדרייב: כשהעבודה מוכנה או נמסרה, או אם כבר נשמר קישור
-    delivery: !stage1 && (['ready', 'delivered'].includes(form.status) || !!c.drive_link),
+    // הקישור לדרייב מוצג רק כשהעבודה מוכנה או נמסרה. קישור שכבר נשמר נשאר בטבלה, וחוזר כשהעבודה מוכנה שוב
+    delivery: !stage1 && ['ready', 'delivered'].includes(form.status),
   }
 }
 

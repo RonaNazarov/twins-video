@@ -25,7 +25,7 @@ export default function Home({ client }: { client: SupabaseClient }) {
     <div className="home">
       {/* תזכורת: עבודות מוכנות שעוד לא נשלחה עליהן הודעה (PRD יכולת 9) */}
       {toMessage.length > 0 && (
-        <section className="todo">
+        <section className="to-send">
           <h2>לשלוח הודעה ({toMessage.length})</h2>
           <ul>
             {toMessage.map((c) => (
