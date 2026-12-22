@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
-  STATUSES, changes, statusOptions, toForm, validateCustomer, visible,
+  STATUSES, newFromWebsite, changes, statusOptions, toForm, validateCustomer, visible,
   type Customer, type CustomerErrors, type CustomerForm,
 } from './customer'
 import { Field, Select } from './fields'
@@ -9,7 +9,7 @@ import { EVENT_TYPES, MEETING_TYPES, OUTCOMES, todayInIsrael } from './lead'
 
 const load = (client: SupabaseClient, id: string) =>
   client.from('jobs')
-    .select(`id, customer_name, phone, event_type, status, outcome, wait_until, event_date, event_time,
+    .select(`id, customer_name, phone, event_type, status, source, outcome, wait_until, event_date, event_time,
       event_location, price, photographer, notes, meetings (id, type, meeting_date, meeting_time)`)
     .eq('id', id)
     .order('meeting_date', { referencedTable: 'meetings', ascending: false })
@@ -92,7 +92,7 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
       <p className="summary">
         {show.stage1 && customer.outcome
           ? `סוכם: ${OUTCOMES[customer.outcome as keyof typeof OUTCOMES]}`
-          : STATUSES[customer.status]}
+          : newFromWebsite(customer) ? 'פנייה חדשה מהאתר. ההודעה של הלקוח בהערות' : STATUSES[customer.status]}
       </p>
       <form onSubmit={submit} noValidate>
         {show.stage1 ? (

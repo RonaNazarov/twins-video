@@ -56,3 +56,27 @@ a.primary { display: grid; place-items: center; min-height: 56px; border-radius:
 .customers small, .summary { color: var(--muted); }
 .badge { flex: none; padding: .2rem .6rem; border-radius: 8px; background: #dcebec; color: #0b454a; font-size: .85rem; }
 .summary { margin-bottom: 1rem; }
+.badge.website { background: #f6e3ec; color: #6d0a3c; }
+
+/* ===== דף הנחיתה ללקוחות, בצבעים של הלוגו ===== */
+.landing { --brand: #7a0b41; --brand-dark: #4f0f2c; --accent: var(--brand); background: #fff; min-height: 100vh; }
+.hero { background: linear-gradient(#8c0a4a, #5a1233); }
+.hero img { display: block; width: 100%; max-width: 40rem; height: auto; margin: 0 auto; }
+.landing-body { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; display: grid; gap: 2rem; }
+.landing h1 { font-size: 1.6rem; margin: 0 0 .75rem; color: var(--brand); }
+.landing h2 { font-size: 1.25rem; margin: 0 0 .75rem; color: var(--brand); }
+.landing p { line-height: 1.6; }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.chips li { padding: .45rem .9rem; border-radius: 999px; background: #f6e3ec; color: var(--brand-dark); }
+.links { display: grid; gap: .6rem; }
+.button {
+  display: grid; place-items: center; min-height: 52px; border-radius: 8px;
+  border: 2px solid var(--brand); color: var(--brand); font-weight: 600; text-decoration: none;
+}
+#contact form { margin-top: 1rem; }
+#contact .primary { min-height: 56px; font-size: 1.1rem; }
+.trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.landing-footer { background: var(--brand-dark); color: #f3dbe6; text-align: center; padding: 1.25rem 1rem; }
+@media (min-width: 40rem) {
+  .links { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+}

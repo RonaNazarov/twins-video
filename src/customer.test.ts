@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  changes, searchCustomers, showDate, statusOptions, toForm, validateCustomer, visible, type Customer,
+  changes, newFromWebsite, searchCustomers, showDate, statusOptions, toForm, validateCustomer, visible, type Customer,
 } from './customer'
 
 const now = new Date('2026-12-21T10:00:00Z')
@@ -102,5 +102,14 @@ describe('שלב 2: מצב העבודה', () => {
     expect(Object.values(statusOptions('delivered'))).toEqual(['נמסר (המצב הנוכחי)', '↩ חזרה ל"מוכן" (תיקון טעות)'])
     expect(Object.values(statusOptions('cancelled')))
       .toEqual(['האירוע בוטל (המצב הנוכחי)', '↩ חזרה ל"האירוע נקבע" (תיקון טעות)'])
+  })
+})
+
+describe('פנייה מהאתר', () => {
+  const c = { id: '1', customer_name: 'לקוחה', phone: '0501234567', event_type: 'wedding', event_date: null, status: 'new', source: 'website' }
+  it('מסומנת עד שהצלם בוחר מה סוכם', () => {
+    expect(newFromWebsite({ ...c, outcome: null })).toBe(true)
+    expect(newFromWebsite({ ...c, outcome: 'waiting' })).toBe(false)
+    expect(newFromWebsite({ ...c, source: 'phone_whatsapp', outcome: null })).toBe(false)
   })
 })

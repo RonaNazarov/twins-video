@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { STATUSES, searchCustomers, showDate, type CustomerSummary } from './customer'
+import { STATUSES, newFromWebsite, searchCustomers, showDate, type CustomerSummary } from './customer'
 import { EVENT_TYPES } from './lead'
 
 const RECENT = 10
@@ -12,7 +12,7 @@ export default function Home({ client }: { client: SupabaseClient }) {
 
   useEffect(() => {
     client.from('jobs')
-      .select('id, customer_name, phone, event_type, event_date, status')
+      .select('id, customer_name, phone, event_type, event_date, status, source, outcome')
       .order('created_at', { ascending: false })
       .then(({ data, error }) => (error ? setFailed(true) : setCustomers(data)))
   }, [client])
@@ -42,7 +42,9 @@ export default function Home({ client }: { client: SupabaseClient }) {
                   {c.event_date && ` · ${showDate(c.event_date)}`}
                 </small>
               </span>
-              <span className="badge">{STATUSES[c.status]}</span>
+              <span className={newFromWebsite(c) ? 'badge website' : 'badge'}>
+                {newFromWebsite(c) ? 'פנייה מהאתר' : STATUSES[c.status]}
+              </span>
             </a>
           </li>
         ))}

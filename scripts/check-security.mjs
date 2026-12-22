@@ -52,5 +52,10 @@ report('שמירת פנייה בלי התחברות נחסמת', rpc.body?.code 
 const edit = await call('/rest/v1/rpc/update_customer', 'POST', { job_id: '00000000-0000-0000-0000-000000000000', job: { notes: 'x' }, meeting: null })
 report('עדכון לקוח בלי התחברות נחסם', edit.body?.code === '42501', `${edit.status} ${edit.body?.code ?? ''} ${edit.body?.message ?? ''}`)
 
+// הטופס בדף הנחיתה: הפונקציה פתוחה לכולם, אבל בודקת בעצמה. שולחים טלפון לא תקין,
+// כדי לוודא שהיא פועלת ודוחה, בלי להוסיף פנייה אמיתית ובלי לשלוח מייל לצלם
+const contact = await call('/rest/v1/rpc/submit_contact', 'POST', { customer_name: 'בדיקת אבטחה', phone: '123', event_type: 'other' })
+report('הטופס בדף הנחיתה דוחה טלפון לא תקין', contact.body?.code === '23514', `${contact.status} ${contact.body?.code ?? ''} ${contact.body?.message ?? ''}`)
+
 console.log(failed ? `${failed} בדיקות נכשלו` : 'כל הבדיקות עברו')
 process.exitCode = failed ? 1 : 0

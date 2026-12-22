@@ -23,7 +23,12 @@ export type CustomerSummary = {
   event_type: string
   event_date: string | null
   status: string
+  source?: string
+  outcome?: string | null
 }
+
+/** פנייה מהאתר שעוד לא דיברו איתה: הצלם עוד לא בחר "מה סוכם" */
+export const newFromWebsite = (c: CustomerSummary) => c.source === 'website' && !c.outcome
 
 export type Meeting = { id: string; type: string; meeting_date: string; meeting_time: string }
 

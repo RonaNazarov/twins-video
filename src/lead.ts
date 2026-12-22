@@ -6,6 +6,7 @@ export const EVENT_TYPES = {
   bar_bat_mitzvah: 'בר/בת מצווה',
   henna: 'חינה',
   aliyah_latorah: 'עלייה לתורה',
+  business: 'אירוע עסקי',
   other: 'אחר',
 }
 
