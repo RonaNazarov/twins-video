@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  changes, newFromWebsite, searchCustomers, showDate, statusOptions, toForm, validateCustomer, visible, type Customer,
+  changes, isDriveLink, needsReadyMessage, newFromWebsite, searchCustomers, showDate, statusOptions, toForm, validateCustomer, visible, type Customer,
 } from './customer'
 
 const now = new Date('2026-12-21T10:00:00Z')
@@ -111,5 +111,18 @@ describe('פנייה מהאתר', () => {
     expect(newFromWebsite({ ...c, outcome: null })).toBe(true)
     expect(newFromWebsite({ ...c, outcome: 'waiting' })).toBe(false)
     expect(newFromWebsite({ ...c, source: 'phone_whatsapp', outcome: null })).toBe(false)
+  })
+})
+
+describe('הקישור לדרייב והרשימה "לשלוח הודעה"', () => {
+  it('רק קישור אמיתי', () => {
+    expect(isDriveLink('https://drive.google.com/drive/folders/abc')).toBe(true)
+    expect(isDriveLink('drive.google.com/abc')).toBe(false)
+    expect(isDriveLink('https://drive.google.com/a b')).toBe(false)
+  })
+  it('ברשימה רק עבודה מוכנה שעוד לא נשלחה עליה הודעה', () => {
+    expect(needsReadyMessage({ status: 'ready', ready_message_sent_at: null })).toBe(true)
+    expect(needsReadyMessage({ status: 'ready', ready_message_sent_at: '2026-12-22T16:30:00Z' })).toBe(false)
+    expect(needsReadyMessage({ status: 'editing', ready_message_sent_at: null })).toBe(false)
   })
 })

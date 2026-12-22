@@ -36,5 +36,13 @@ export const linkMessage = (link: string) => `שלום! כאן אפשר לעקו
 export const whatsappTo = (phone: string, text: string) =>
   `https://wa.me/972${cleanPhone(phone).slice(1)}?text=${encodeURIComponent(text)}`
 
+/** הודעת "מוכן", בנוסח של ה-PRD. רק השם הפרטי */
+export const readyMessage = (name: string, driveLink: string) =>
+  `שלום ${name.trim().split(/\s+/)[0]}, העבודה מהאירוע שלך מוכנה! אפשר לצפות ולהוריד כאן: ${driveLink.trim()}`
+
+/** רגע מבסיס הנתונים, עם שעה: 22.12.2026, 18:30 */
+export const showMomentTime = (iso: string) =>
+  `${showMoment(iso)}, ${new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))}`
+
 /** רגע מבסיס הנתונים, כתאריך בישראל: 22.12.2026 */
 export const showMoment = (iso: string) => showDate(todayInIsrael(new Date(iso)))

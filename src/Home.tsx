@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { STATUSES, newFromWebsite, searchCustomers, showDate, type CustomerSummary } from './customer'
+import { STATUSES, needsReadyMessage, newFromWebsite, searchCustomers, showDate, type CustomerSummary } from './customer'
 import { EVENT_TYPES } from './lead'
 
 const RECENT = 10
@@ -12,16 +12,31 @@ export default function Home({ client }: { client: SupabaseClient }) {
 
   useEffect(() => {
     client.from('jobs')
-      .select('id, customer_name, phone, event_type, event_date, status, source, outcome')
+      .select('id, customer_name, phone, event_type, event_date, status, source, outcome, ready_message_sent_at')
       .order('created_at', { ascending: false })
       .then(({ data, error }) => (error ? setFailed(true) : setCustomers(data)))
   }, [client])
 
+  const toMessage = (customers ?? []).filter(needsReadyMessage)
   const searching = query.trim() !== ''
   const shown = !customers ? [] : searching ? searchCustomers(customers, query) : customers.slice(0, RECENT)
 
   return (
     <div className="home">
+      {/* תזכורת: עבודות מוכנות שעוד לא נשלחה עליהן הודעה (PRD יכולת 9) */}
+      {toMessage.length > 0 && (
+        <section className="todo">
+          <h2>לשלוח הודעה ({toMessage.length})</h2>
+          <ul>
+            {toMessage.map((c) => (
+              <li key={c.id}>
+                <a href={`#/customer/${c.id}`}>{c.customer_name}</a>
+                <a href={`tel:${c.phone}`} dir="ltr">{c.phone}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <a className="primary" href="#/new">+ פנייה חדשה</a>
       <input type="search" aria-label="חיפוש לקוח לפי שם או טלפון" placeholder="חיפוש לקוח לפי שם או טלפון"
         autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />

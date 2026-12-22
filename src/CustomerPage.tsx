@@ -6,12 +6,12 @@ import {
 } from './customer'
 import { Field, Select } from './fields'
 import { EVENT_TYPES, MEETING_TYPES, OUTCOMES, todayInIsrael } from './lead'
-import { linkMessage, personalLink, whatsappTo } from './personal'
+import { linkMessage, personalLink, readyMessage, showMomentTime, whatsappTo } from './personal'
 
 const load = (client: SupabaseClient, id: string) =>
   client.from('jobs')
     .select(`id, customer_name, phone, event_type, status, source, outcome, wait_until, event_date, event_time,
-      event_location, price, photographer, notes, personal_code, meetings (id, type, meeting_date, meeting_time)`)
+      event_location, price, photographer, notes, personal_code, drive_link, ready_message_sent_at, meetings (id, type, meeting_date, meeting_time)`)
     .eq('id', id)
     .order('meeting_date', { referencedTable: 'meetings', ascending: false })
     .single<Customer>()
@@ -99,6 +99,12 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
       {!show.stage1 && customer.status !== 'cancelled' && customer.personal_code && (
         <PersonalLink phone={customer.phone} code={customer.personal_code} />
       )}
+      {customer.status === 'ready' && (
+        <ReadyMessage client={client} customer={customer} onSent={async () => {
+          const fresh = await load(client, id)
+          if (fresh.data) setCustomer(fresh.data)
+        }} />
+      )}
       <form onSubmit={submit} noValidate>
         {show.stage1 ? (
           <Field name="outcome" label="מה סוכם" required error={errors.outcome}>
@@ -107,6 +113,12 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
         ) : (
           <Field name="status" label="מצב העבודה" required error={errors.status}>
             <Select {...bind('status')} options={statusOptions(customer.status)} />
+          </Field>
+        )}
+        {show.delivery && (
+          <Field name="driveLink" label="קישור לדרייב" error={errors.driveLink}
+            missing={form.driveLink.trim() ? undefined : 'עוד לא נוסף'}>
+            <input {...bind('driveLink')} type="url" dir="ltr" autoComplete="off" placeholder="https://drive.google.com/..." />
           </Field>
         )}
         {show.waiting && (
@@ -208,6 +220,46 @@ function PersonalLink({ phone, code }: { phone: string; code: string }) {
       <a className="secondary" href={whatsappTo(phone, linkMessage(link))} target="_blank" rel="noopener">שליחת הקישור בוואטסאפ</a>
       <button type="button" className="secondary" onClick={copy}>העתקת הקישור</button>
       <p className="success" role="status">{copied}</p>
+    </section>
+  )
+}
+
+/** הודעת "מוכן": פותחים וואטסאפ עם ההודעה והקישור לדרייב, ואחר כך מסמנים שנשלחה */
+function ReadyMessage({ client, customer, onSent }: { client: SupabaseClient; customer: Customer; onSent: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState('')
+  const link = customer.drive_link
+
+  async function markSent() {
+    setBusy(true)
+    setFailed('')
+    // המערכת לא רואה מה קורה בוואטסאפ, ולכן הצלם מסמן בעצמו (קובץ 08)
+    const { error } = await client.rpc('mark_ready_message_sent', { job_id: customer.id })
+    if (error) setFailed('הסימון לא נשמר. אפשר לנסות שוב')
+    else await onSent()
+    setBusy(false)
+  }
+
+  return (
+    <section className="personal ready">
+      <h2>הודעת "מוכן"</h2>
+      {!link ? (
+        <p>כדי לשלוח את ההודעה, צריך קודם להדביק את הקישור לדרייב בשדה "קישור לדרייב" ולשמור.</p>
+      ) : (
+        <>
+          {customer.ready_message_sent_at
+            ? <p className="success">ההודעה נשלחה ב-{showMomentTime(customer.ready_message_sent_at)}</p>
+            : <p>אחרי ששלחת בוואטסאפ, צריך לסמן כאן שההודעה נשלחה.</p>}
+          <a className="secondary" href={whatsappTo(customer.phone, readyMessage(customer.customer_name, link))}
+            target="_blank" rel="noopener">{customer.ready_message_sent_at ? 'שליחה שוב בוואטסאפ' : 'שליחת הודעת מוכן בוואטסאפ'}</a>
+          {!customer.ready_message_sent_at && (
+            <button type="button" className="primary" onClick={markSent} disabled={busy}>
+              {busy ? 'שומר…' : 'ההודעה נשלחה'}
+            </button>
+          )}
+          {failed && <p className="error" role="alert">{failed}</p>}
+        </>
+      )}
     </section>
   )
 }

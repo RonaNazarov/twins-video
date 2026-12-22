@@ -107,3 +107,12 @@ a.primary { display: grid; place-items: center; min-height: 56px; border-radius:
   display: grid; place-items: center; min-height: 48px; border-radius: 8px; background: #fff;
   border: 2px solid var(--accent); color: var(--accent); font-weight: 600; text-decoration: none;
 }
+
+/* ===== הודעת "מוכן" ===== */
+.todo { padding: .9rem 1rem; border-radius: 8px; background: #fff4e0; border: 1px solid #f0c987; }
+.todo h2 { font-size: 1.05rem; margin: 0 0 .4rem; color: #7a4a00; }
+.todo ul { list-style: none; margin: 0; padding: 0; }
+.todo li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; min-height: 44px; border-top: 1px solid #f0d9b0; }
+.todo li:first-child { border-top: 0; }
+.todo li a:first-child { color: var(--ink); font-weight: 600; text-decoration: none; }
+.personal.ready { border-color: #f0c987; background: #fffaf0; }

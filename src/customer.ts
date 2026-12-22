@@ -41,8 +41,17 @@ export type Customer = CustomerSummary & {
   photographer: string | null
   notes: string | null
   personal_code?: string
+  drive_link?: string | null
+  ready_message_sent_at?: string | null
   meetings: Meeting[]
 }
+
+/** קישור לדרייב: מתחיל ב-https:// ובלי רווחים. אותה בדיקה קיימת בבסיס הנתונים (קובץ 08) */
+export const isDriveLink = (link: string) => /^https:\/\/\S+$/.test(link.trim()) && link.trim().length <= 500
+
+/** עבודה מוכנה שעוד לא נשלחה עליה הודעה */
+export const needsReadyMessage = (c: { status: string; ready_message_sent_at?: string | null }) =>
+  c.status === 'ready' && !c.ready_message_sent_at
 
 /** שלב 1: עוד לא נסגר אירוע, ומעדכנים "מה סוכם". שלב 2: מעדכנים את מצב העבודה */
 export const beforeClosing = (c: Customer) => c.status === 'new' || c.status === 'not_closed'
@@ -101,6 +110,7 @@ export function toForm(c: Customer) {
     price: c.price === null ? '' : String(c.price),
     photographer: c.photographer ?? '',
     notes: c.notes ?? '',
+    driveLink: c.drive_link ?? '',
   }
 }
 
@@ -119,6 +129,8 @@ export function visible(form: CustomerForm, c: Customer) {
     meeting: c.meetings.length > 0 && !newMeeting,
     closed,
     event: closed || !!c.event_date,
+    // הקישור לדרייב: כשהעבודה מוכנה או נמסרה, או אם כבר נשמר קישור
+    delivery: !stage1 && (['ready', 'delivered'].includes(form.status) || !!c.drive_link),
   }
 }
 
@@ -157,6 +169,10 @@ export function validateCustomer(form: CustomerForm, c: Customer, now = new Date
   }
   if (form.eventDate && past('eventDate')) errors.eventDate = 'יש לבחור תאריך עתידי'
   if (form.price.trim() && !isPrice(form.price)) errors.price = 'יש לכתוב מחיר במספרים בלבד'
+  if (form.driveLink.trim() && !isDriveLink(form.driveLink)) errors.driveLink = 'יש להדביק קישור שמתחיל ב-https://'
+  else if (!form.driveLink.trim() && c.ready_message_sent_at && ['ready', 'delivered'].includes(form.status)) {
+    errors.driveLink = 'הקישור כבר נשלח ללקוח, ולכן אי אפשר למחוק אותו'
+  }
   return errors
 }
 
@@ -176,6 +192,7 @@ export function changes(form: CustomerForm, c: Customer) {
     price: f.price.trim() ? Number(f.price) : null,
     photographer: f.photographer.trim() || null,
     notes: f.notes.trim() || null,
+    drive_link: f.driveLink.trim() || null,
   })
   const diff = <T extends object>(before: T, after: T) =>
     Object.fromEntries(Object.entries(after).filter(([key, value]) => before[key as keyof T] !== value))

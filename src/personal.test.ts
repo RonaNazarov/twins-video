@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isCode, linkMessage, personalLink, progress, showMoment, whatsappTo } from './personal'
+import { isCode, linkMessage, personalLink, progress, readyMessage, showMoment, showMomentTime, whatsappTo } from './personal'
 
 describe('העמוד האישי', () => {
   it('פס ההתקדמות מסמן מה עבר, מה עכשיו ומה עוד לא', () => {
@@ -26,5 +26,15 @@ describe('העמוד האישי', () => {
 
   it('התאריך מוצג לפי שעון ישראל', () => {
     expect(showMoment('2026-12-21T23:30:00Z')).toBe('22.12.2026')
+  })
+})
+
+describe('הודעת "מוכן"', () => {
+  it('בנוסח של ה-PRD, עם השם הפרטי בלבד', () => {
+    expect(readyMessage(' דנה כהן ', 'https://drive.google.com/x '))
+      .toBe('שלום דנה, העבודה מהאירוע שלך מוכנה! אפשר לצפות ולהוריד כאן: https://drive.google.com/x')
+  })
+  it('השעה מוצגת לפי שעון ישראל', () => {
+    expect(showMomentTime('2026-12-22T16:30:00Z')).toBe('22.12.2026, 18:30')
   })
 })
