@@ -14,6 +14,19 @@ export const STEP_TEXT: Record<string, string> = {
   delivered: 'העבודה נמסרה. תהנו!',
 }
 
+/** משפט הסבר קצר מתחת להודעה. כללי, כי העמוד לא יודע מה סוג האירוע */
+export const STEP_DETAIL: Record<string, string> = {
+  scheduled: 'כאן תוכלו לראות כל שלב, עד שהעבודה מוכנה.',
+  photographed: 'החומרים אצלנו ומחכים לעריכה.',
+  editing: 'כשהעבודה תהיה מוכנה, נעדכן כאן ונשלח לכם הודעה.',
+  ready: 'הסרט והתמונות ערוכים ומוכנים לצפייה.',
+  delivered: 'תודה שבחרתם בנו!',
+}
+
+/** "עודכן לאחרונה": 24.12.2026 בשעה 14:30 */
+export const showUpdated = (iso: string) =>
+  `${showMoment(iso)} בשעה ${new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))}`
+
 /** כל שלב בפס: עבר, נוכחי או עוד לא הגיע */
 export function progress(status: string) {
   const current = STEPS.indexOf(status as (typeof STEPS)[number])

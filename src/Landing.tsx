@@ -4,14 +4,8 @@ import { Field } from './fields'
 import { Icon } from './icons'
 import { EVENT_TYPES, todayInIsrael } from './lead'
 import { REVIEWS } from './reviews'
+import { SiteFooter, SiteHeader } from './SiteFrame'
 import { EMPTY_CONTACT, MESSAGE_MAX, contactToParams, validateContact, type Contact, type ContactErrors } from './contact'
-
-// הפרטים של הסטודיו. כשיהיה עמוד אינסטגרם, מדביקים את הקישור ב-INSTAGRAM והקישור יופיע לבד
-const PHONE = '054-734-3781'
-const CALL = 'tel:+972547343781'
-const WHATSAPP = 'https://wa.me/972547343781'
-const FACEBOOK = 'https://www.facebook.com/profile.php?id=100064388541614'
-const INSTAGRAM = ''
 
 // התמונות בתיקייה public/gallery, מוקטנות לאתר. החתונות לא באות אחת אחרי השנייה
 const PHOTOS = [
@@ -28,13 +22,7 @@ export default function Landing({ client }: { client: SupabaseClient | null }) {
 
   return (
     <div className="landing lp">
-      <header className="lp-top">
-        <div className="lp-brand">
-          <img src="/logo.jpg" alt="" width={801} height={536} />
-          <span><strong>Twins Video</strong><small>צילום ווידאו</small></span>
-        </div>
-        <a className="lp-call" href={CALL}><Icon name="phone" /> התקשרו <span dir="ltr">{PHONE}</span></a>
-      </header>
+      <SiteHeader />
 
       <main>
         <section className="lp-hero">
@@ -80,14 +68,7 @@ export default function Landing({ client }: { client: SupabaseClient | null }) {
         </section>
       </main>
 
-      <footer className="lp-footer">
-        <span>© Twins Video צילום אירועים · טלפון <a href={CALL} dir="ltr">{PHONE}</a></span>
-        <span className="lp-social">
-          <a href={WHATSAPP} target="_blank" rel="noopener">וואטסאפ</a>
-          <a href={FACEBOOK} target="_blank" rel="noopener">פייסבוק</a>
-          {INSTAGRAM && <a href={INSTAGRAM} target="_blank" rel="noopener">אינסטגרם</a>}
-        </span>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }
