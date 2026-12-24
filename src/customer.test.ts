@@ -27,6 +27,11 @@ describe('חיפוש לקוח', () => {
     expect(ids('050-123')).toEqual(['2'])
     expect(ids('4321')).toEqual(['1'])
   })
+  it('לפי סוג האירוע, וגם שם וסוג יחד', () => {
+    expect(ids('ברית')).toEqual(['1', '2'])
+    expect(ids('יוסי ברית')).toEqual(['1'])
+    expect(ids('חתונה')).toEqual([])
+  })
 })
 
 describe('עריכת לקוח', () => {

@@ -5,6 +5,7 @@ import {
   type CalendarItem, type EventRow, type MeetingRow,
 } from './calendar'
 import { todayInIsrael } from './lead'
+import { Icon } from './icons'
 
 /** יומן שבועי: אירועים ופגישות, יום אחרי יום, לפי השעה */
 export default function WeekCalendar({ client }: { client: SupabaseClient }) {
@@ -38,16 +39,15 @@ export default function WeekCalendar({ client }: { client: SupabaseClient }) {
   return (
     <section className="week" aria-labelledby="week-title">
       <div className="week-head">
-        <h2 id="week-title">יומן · {shortDate(start)}–{shortDate(end)}</h2>
+        <h2 id="week-title"><Icon name="calendar" /> יומן שבועי <small>{shortDate(start)}–{shortDate(end)}</small></h2>
         <div className="week-nav">
-          <button type="button" className="link" onClick={() => setStart(addDays(start, -7))}>→ שבוע קודם</button>
-          {start !== weekStart(today) && (
-            <button type="button" className="link" onClick={() => setStart(weekStart(today))}>השבוע</button>
-          )}
-          <button type="button" className="link" onClick={() => setStart(addDays(start, 7))}>שבוע הבא ←</button>
+          <button type="button" className="nav-btn" onClick={() => setStart(addDays(start, -7))}>→ שבוע קודם</button>
+          <button type="button" className="nav-btn" onClick={() => setStart(weekStart(today))}
+            aria-pressed={start === weekStart(today)}>היום</button>
+          <button type="button" className="nav-btn" onClick={() => setStart(addDays(start, 7))}>שבוע הבא ←</button>
         </div>
       </div>
-      <p className="legend"><span className="key event" /> אירוע <span className="key meeting" /> פגישה</p>
+      <p className="legend"><span className="key meeting" /> פגישה <span className="key event" /> אירוע</p>
 
       {failed && <p className="error" role="alert">היומן לא נטען. כדאי לבדוק את החיבור לאינטרנט ולרענן</p>}
       {!items && !failed && <p>טוען…</p>}
@@ -55,8 +55,8 @@ export default function WeekCalendar({ client }: { client: SupabaseClient }) {
         <ol className="days">
           {groupByDay(items, days).map(({ day, items: dayItems }, i) => (
             <li key={day} className={day === today ? 'day today' : 'day'} aria-current={day === today ? 'date' : undefined}>
-              <h3>{DAY_NAMES[i]} <span>{shortDate(day)}</span>{day === today && <small> · היום</small>}</h3>
-              {dayItems.length === 0 && <p className="empty">אין כלום</p>}
+              <h3>{DAY_NAMES[i]} <span>{shortDate(day)}</span>{day === today && <small className="today-chip">היום</small>}</h3>
+              {dayItems.length === 0 && <p className="empty"><Icon name="calendar" /> יום פנוי</p>}
               {dayItems.map((item) => (
                 <div key={item.key} className={`item ${item.kind}`}>
                   <a href={`#/customer/${item.customerId}`}>

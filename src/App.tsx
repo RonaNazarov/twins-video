@@ -7,6 +7,7 @@ import LeadForm from './LeadForm'
 import CustomerPage from './CustomerPage'
 import Landing from './Landing'
 import StatusPage from './StatusPage'
+import { Icon } from './icons'
 
 // הכתובת קובעת איזה מסך מוצג, וכך גם כפתור "חזרה" של הטלפון עובד.
 // הכתובת הראשית היא דף הנחיתה ללקוחות. מסכי הניהול מתחילים ב-#/admin
@@ -57,13 +58,20 @@ function Studio({ client, hash }: { client: SupabaseClient; hash: string }) {
   const approved = session.user.app_metadata.role === 'studio'
 
   return (
-    <main className="page">
+    <div className="studio">
       <header className="topbar">
-        <a href="#/admin">ניהול הסטודיו</a>
-        <button className="link" onClick={() => client.auth.signOut({ scope: 'local' })}>יציאה</button>
+        <a className="brand" href="#/admin"><Icon name="camera" /> ניהול הסטודיו</a>
+        <div className="hello">
+          <button className="link" onClick={() => client.auth.signOut({ scope: 'local' })}>יציאה</button>
+          <span>יום טוב!</span>
+          <img src="/logo.jpg" alt="" />
+        </div>
       </header>
-      {approved ? <Screen client={client} hash={hash} /> : <p role="alert">למשתמש הזה אין הרשאה למערכת.</p>}
-    </main>
+      {/* דף הבית רחב, כדי שהיומן והעמודות ייכנסו. שאר המסכים צרים, כמו טופס */}
+      <main className={/^#\/(new|customer\/)/.test(hash) ? 'page' : 'page wide'}>
+        {approved ? <Screen client={client} hash={hash} /> : <p role="alert">למשתמש הזה אין הרשאה למערכת.</p>}
+      </main>
+    </div>
   )
 }
 

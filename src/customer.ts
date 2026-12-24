@@ -1,5 +1,5 @@
 // הכללים של חיפוש ועריכת לקוח קיים. אותן בדיקות קיימות גם בבסיס הנתונים (קובץ 05).
-import { PHONE_ERROR, cleanPhone, isPhone, isPrice, timeInIsrael, todayInIsrael } from './lead'
+import { EVENT_TYPES, PHONE_ERROR, cleanPhone, isPhone, isPrice, timeInIsrael, todayInIsrael } from './lead'
 
 export const STATUSES: Record<string, string> = {
   new: 'פנייה חדשה',
@@ -73,12 +73,15 @@ export function statusOptions(current: string): Record<string, string> {
 }
 
 /** מחפש לפי חלק מהשם, או לפי כמה ספרות מהטלפון */
+const eventLabel = (c: CustomerSummary) => EVENT_TYPES[c.event_type as keyof typeof EVENT_TYPES] ?? ''
+
+/** חיפוש לפי שם, טלפון או סוג אירוע. כמה מילים: כל מילה צריכה להופיע בשם או בסוג */
 export function searchCustomers<T extends CustomerSummary>(customers: T[], query: string): T[] {
   const words = query.trim().toLowerCase().split(/\s+/)
   const digits = cleanPhone(query)
   const isNumber = /^\d+$/.test(digits)
   return customers.filter((c) =>
-    words.every((word) => c.customer_name.toLowerCase().includes(word)) ||
+    words.every((word) => c.customer_name.toLowerCase().includes(word) || eventLabel(c).includes(word)) ||
     (isNumber && c.phone.includes(digits)))
 }
 
