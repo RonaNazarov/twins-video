@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Field, Select } from './fields'
 import { Icon } from './icons'
+import VoiceFill from './VoiceFill'
+import { fillLead } from './voice'
 import { EMPTY_LEAD, EVENT_TYPES, MEETING_TYPES, OUTCOMES, leadToMeeting, leadToRow, todayInIsrael, validateLead, type Lead, type LeadErrors } from './lead'
 
 export default function LeadForm({ client }: { client: SupabaseClient }) {
@@ -10,10 +12,15 @@ export default function LeadForm({ client }: { client: SupabaseClient }) {
   const [saved, setSaved] = useState('')
   const [failed, setFailed] = useState('')
   const [busy, setBusy] = useState(false)
+  // השדות שה-AI מילא, כדי לסמן אותם עד שהצלם בודק
+  const [filled, setFilled] = useState<Set<keyof Lead>>(new Set())
+  // עולה אחרי כל שמירה, כדי שאזור ההקלטה יתחיל מחדש ריק
+  const [round, setRound] = useState(0)
 
   function set(field: keyof Lead, value: string) {
     setLead((old) => ({ ...old, [field]: value }))
     setErrors((old) => ({ ...old, [field]: undefined }))
+    setFilled((old) => { const next = new Set(old); next.delete(field); return next })
     setSaved('')
   }
 
@@ -38,12 +45,15 @@ export default function LeadForm({ client }: { client: SupabaseClient }) {
     }
     setSaved(`הפנייה של ${lead.name.trim()} נשמרה`)
     setLead(EMPTY_LEAD)
+    setFilled(new Set())
+    setRound((n) => n + 1)
   }
 
   // מאפיינים שחוזרים בכל שדה
   const bind = (field: keyof Lead) => ({
     id: field,
     value: lead[field],
+    className: filled.has(field) ? 'ai' : undefined,
     'aria-invalid': !!errors[field],
     'aria-describedby': errors[field] ? `${field}-error` : undefined,
     onChange: (e: { target: { value: string } }) => set(field, e.target.value),
@@ -60,6 +70,15 @@ export default function LeadForm({ client }: { client: SupabaseClient }) {
 
       <div className="file-body">
         <form onSubmit={submit} noValidate>
+          <VoiceFill key={round} client={client} mode="new" onFill={(ai) => {
+            const result = fillLead(lead, ai)
+            setLead(result.lead)
+            setFilled(new Set(result.filled))
+            setErrors({})
+            setSaved('')
+            return result.filled.length
+          }} />
+
           <section className="part">
             <h2><Icon name="user" /> פרטי קשר</h2>
             <div className="grid2">

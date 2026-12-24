@@ -9,6 +9,8 @@ import { COLUMNS, columnOf } from './board'
 import { showPhone } from './calendar'
 import { Icon } from './icons'
 import { EVENT_TYPES, MEETING_TYPES, OUTCOMES, todayInIsrael } from './lead'
+import VoiceFill from './VoiceFill'
+import { currentForAi, fillCustomer } from './voice'
 import { linkMessage, personalLink, readyMessage, showMomentTime, whatsappTo } from './personal'
 
 const load = (client: SupabaseClient, id: string) =>
@@ -26,6 +28,8 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
   const [message, setMessage] = useState('')
   const [failed, setFailed] = useState('')
   const [busy, setBusy] = useState(false)
+  // השדות שה-AI מילא, כדי לסמן אותם עד שהצלם בודק
+  const [filled, setFilled] = useState<Set<keyof CustomerForm>>(new Set())
 
   useEffect(() => {
     load(client, id).then(({ data }) => {
@@ -40,6 +44,7 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
   function set(field: keyof CustomerForm, value: string) {
     setForm((old) => old && { ...old, [field]: value })
     setErrors((old) => ({ ...old, [field]: undefined }))
+    setFilled((old) => { const next = new Set(old); next.delete(field); return next })
     setMessage('')
   }
 
@@ -75,12 +80,14 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
       setCustomer(fresh.data)
       setForm(toForm(fresh.data))
     }
+    setFilled(new Set())
     setMessage('השינויים נשמרו')
   }
 
   const bind = (field: keyof CustomerForm) => ({
     id: field,
     value: form[field],
+    className: filled.has(field) ? 'ai' : undefined,
     'aria-invalid': !!errors[field],
     'aria-describedby': errors[field] ? `${field}-error` : undefined,
     onChange: (e: { target: { value: string } }) => set(field, e.target.value),
@@ -118,6 +125,15 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
 
       <div className="file-body">
         <form onSubmit={submit} noValidate>
+          <VoiceFill client={client} mode={show.stage1 ? 'before' : 'after'} current={currentForAi(customer)} onFill={(ai) => {
+            const result = fillCustomer(form, customer, ai)
+            setForm(result.form)
+            setFilled(new Set(result.filled))
+            setErrors({})
+            setMessage('')
+            return result.filled.length
+          }} />
+
           <section className="part">
             <h2><Icon name="edit" /> עדכון</h2>
             <div className="grid2">
