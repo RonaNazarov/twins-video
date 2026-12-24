@@ -24,7 +24,7 @@ export default function StatusPage({ client, code }: { client: SupabaseClient | 
 
   return (
     <div className="landing">
-      <header className="hero">
+      <header className="hero small">
         <img src="/logo.jpg" alt="Twins Video, seize the moment" width={801} height={536} />
       </header>
       <main className="landing-body">
@@ -35,17 +35,16 @@ export default function StatusPage({ client, code }: { client: SupabaseClient | 
           {job === false && <p className="error" role="alert">לא הצלחנו לטעון את מצב העבודה. כדאי לרענן את העמוד בעוד רגע.</p>}
           {job && (
             <>
-              <ol className="progress">
+              {/* פס מאוזן: השלב הראשון מימין, כמו שקוראים בעברית. ההסבר על השלב הנוכחי מתחת לפס */}
+              <ol className="steps">
                 {progress(job.status).map(({ step, label, state }) => (
                   <li key={step} className={state} aria-current={state === 'current' ? 'step' : undefined}>
                     <span className="dot" aria-hidden="true">{state === 'done' ? '✓' : ''}</span>
-                    <span>
-                      <strong>{label}</strong>
-                      {state === 'current' && <small>{STEP_TEXT[step]}</small>}
-                    </span>
+                    <strong>{label}</strong>
                   </li>
                 ))}
               </ol>
+              <p className="step-text">{STEP_TEXT[job.status]}</p>
               <p className="updated">עודכן לאחרונה: {showMoment(job.status_updated_at)}</p>
             </>
           )}
