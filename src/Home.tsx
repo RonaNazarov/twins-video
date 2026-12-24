@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { STATUSES, needsReadyMessage, newFromWebsite, searchCustomers, showDate, type CustomerSummary } from './customer'
 import { EVENT_TYPES } from './lead'
+import WeekCalendar from './WeekCalendar'
 
 const RECENT = 10
 
@@ -40,6 +41,8 @@ export default function Home({ client }: { client: SupabaseClient }) {
       <a className="primary" href="#/new">+ פנייה חדשה</a>
       <input type="search" aria-label="חיפוש לקוח לפי שם או טלפון" placeholder="חיפוש לקוח לפי שם או טלפון"
         autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
+      {/* היומן מוסתר בזמן חיפוש, כדי שהתוצאות יופיעו מיד מתחת לשדה */}
+      {!searching && <WeekCalendar client={client} />}
       <h1>{searching ? 'תוצאות חיפוש' : 'לקוחות אחרונים'}</h1>
       {failed && <p className="error" role="alert">רשימת הלקוחות לא נטענה. כדאי לבדוק את החיבור לאינטרנט ולרענן</p>}
       {!customers && !failed && <p>טוען…</p>}

@@ -1,0 +1,77 @@
+import { useEffect, useState } from 'react'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import {
+  DAY_NAMES, EVENT_STATUSES, addDays, groupByDay, shortDate, showPhone, toItems, weekDays, weekStart,
+  type CalendarItem, type EventRow, type MeetingRow,
+} from './calendar'
+import { todayInIsrael } from './lead'
+
+/** יומן שבועי: אירועים ופגישות, יום אחרי יום, לפי השעה */
+export default function WeekCalendar({ client }: { client: SupabaseClient }) {
+  const today = todayInIsrael()
+  const [start, setStart] = useState(weekStart(today))
+  const [items, setItems] = useState<CalendarItem[]>()
+  const [failed, setFailed] = useState(false)
+  const days = weekDays(start)
+  const end = days[6]
+
+  useEffect(() => {
+    let current = true
+    setItems(undefined)
+    setFailed(false)
+    // שתי שאלות ל-Supabase: האירועים והפגישות של השבוע. רק המשתמש של הסטודיו יכול לקרוא
+    Promise.all([
+      client.from('jobs')
+        .select('id, customer_name, phone, event_type, event_date, event_time, event_location, photographer')
+        .gte('event_date', start).lte('event_date', end).in('status', EVENT_STATUSES),
+      client.from('meetings')
+        .select('id, type, meeting_date, meeting_time, jobs (id, customer_name, phone)')
+        .gte('meeting_date', start).lte('meeting_date', end).neq('status', 'cancelled'),
+    ]).then(([events, meetings]) => {
+      if (!current) return
+      if (events.error || meetings.error) return setFailed(true)
+      setItems(toItems(events.data as EventRow[], meetings.data as unknown as MeetingRow[]))
+    })
+    return () => { current = false }
+  }, [client, start, end])
+
+  return (
+    <section className="week" aria-labelledby="week-title">
+      <div className="week-head">
+        <h2 id="week-title">יומן · {shortDate(start)}–{shortDate(end)}</h2>
+        <div className="week-nav">
+          <button type="button" className="link" onClick={() => setStart(addDays(start, -7))}>→ שבוע קודם</button>
+          {start !== weekStart(today) && (
+            <button type="button" className="link" onClick={() => setStart(weekStart(today))}>השבוע</button>
+          )}
+          <button type="button" className="link" onClick={() => setStart(addDays(start, 7))}>שבוע הבא ←</button>
+        </div>
+      </div>
+      <p className="legend"><span className="key event" /> אירוע <span className="key meeting" /> פגישה</p>
+
+      {failed && <p className="error" role="alert">היומן לא נטען. כדאי לבדוק את החיבור לאינטרנט ולרענן</p>}
+      {!items && !failed && <p>טוען…</p>}
+      {items && (
+        <ol className="days">
+          {groupByDay(items, days).map(({ day, items: dayItems }, i) => (
+            <li key={day} className={day === today ? 'day today' : 'day'} aria-current={day === today ? 'date' : undefined}>
+              <h3>{DAY_NAMES[i]} <span>{shortDate(day)}</span>{day === today && <small> · היום</small>}</h3>
+              {dayItems.length === 0 && <p className="empty">אין כלום</p>}
+              {dayItems.map((item) => (
+                <div key={item.key} className={`item ${item.kind}`}>
+                  <a href={`#/customer/${item.customerId}`}>
+                    <strong>{item.time && <span dir="ltr">{item.time}</span>} {item.title}</strong>
+                    <span>{item.name}</span>
+                    {item.location && <span>{item.location}</span>}
+                    {item.photographer && <span>צלם: {item.photographer}</span>}
+                  </a>
+                  <a className="phone" href={`tel:${item.phone}`} dir="ltr">{showPhone(item.phone)}</a>
+                </div>
+              ))}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  )
+}
