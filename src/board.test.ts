@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { badge, board, cardDate, isDue, waitingSince, type BoardCustomer } from './board'
+import { badge, board, cardDate, columnOf, isDue, waitingSince, type BoardCustomer } from './board'
 
 const base: BoardCustomer = {
   id: '', customer_name: 'בדיקה', phone: '0500000000', event_type: 'wedding', event_date: null,
@@ -44,6 +44,12 @@ describe('לוח פניות ולקוחות', () => {
       'web-new:פנייה חדשה', 'web-old:פנייה חדשה', 'web-handled:לא רלוונטי', 'wait-late:מחכה לתשובה',
       'wait-due:מחכה לתשובה', 'meeting:נקבעה פגישה', 'editing:בעריכה', 'ready:לשלוח הודעה', 'ready-sent:מוכן',
       'delivered:נמסר', 'cancelled:האירוע בוטל',
+    ])
+  })
+
+  it('הסימון בראש מסך הלקוח מתאים לעמודה בדף הבית', () => {
+    expect(all.map((x) => columnOf(x))).toEqual([
+      'website', 'website', null, 'callBack', 'callBack', 'active', 'active', 'active', 'active', null, null,
     ])
   })
 

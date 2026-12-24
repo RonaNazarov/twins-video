@@ -12,7 +12,21 @@ export type BoardCustomer = CustomerSummary & {
 
 /** אירוע שנסגר ועוד לא נמסר: העבודה עדיין בטיפול */
 const ACTIVE = ['scheduled', 'photographed', 'editing', 'ready']
-const stage1 = (c: BoardCustomer) => c.status === 'new' || c.status === 'not_closed'
+const stage1 = (c: CustomerSummary) => c.status === 'new' || c.status === 'not_closed'
+
+/** מי נכנס לכל עמודה. אותם כללים משמשים גם לסימון בראש מסך הלקוח */
+const inCallBack = (c: CustomerSummary) => stage1(c) && c.outcome === 'waiting'
+const inActive = (c: CustomerSummary) => ACTIVE.includes(c.status) || (stage1(c) && c.outcome === 'meeting_scheduled')
+
+export const COLUMNS = { website: 'פנייה חדשה', callBack: 'לחזור אליהם', active: 'עבודה פעילה' }
+
+/** באיזו עמודה בדף הבית הלקוח נמצא. null: באף אחת, ואז מוצאים אותו בחיפוש */
+export function columnOf(c: CustomerSummary): keyof typeof COLUMNS | null {
+  if (newFromWebsite(c)) return 'website'
+  if (inCallBack(c)) return 'callBack'
+  if (inActive(c)) return 'active'
+  return null
+}
 
 /** הפגישה האחרונה שלא בוטלה */
 const meetingDate = (c: BoardCustomer) =>
@@ -40,10 +54,10 @@ export function board(customers: BoardCustomer[]) {
     // הפנייה הישנה ביותר למעלה, כי היא מחכה הכי הרבה זמן
     website: customers.filter(newFromWebsite).sort((a, b) => a.created_at.localeCompare(b.created_at)),
     // מי שהתאריך שלו הכי קרוב, או כבר עבר, למעלה
-    callBack: customers.filter((c) => stage1(c) && c.outcome === 'waiting')
+    callBack: customers.filter(inCallBack)
       .sort((a, b) => byDate(a.wait_until ?? null, b.wait_until ?? null)),
     // עבודות פעילות, וגם מי שנקבעה איתו פגישה, כדי שלא ייעלם עד שיחליטו. "לשלוח הודעה" למעלה
-    active: customers.filter((c) => ACTIVE.includes(c.status) || (stage1(c) && c.outcome === 'meeting_scheduled'))
+    active: customers.filter(inActive)
       .sort((a, b) => Number(needsReadyMessage(b)) - Number(needsReadyMessage(a)) || byDate(cardDate(a), cardDate(b))),
   }
 }
