@@ -261,3 +261,9 @@ a.primary { display: grid; place-items: center; min-height: 56px; border-radius:
   .column-marks { flex-wrap: nowrap; }
   .column-marks li { padding: .3rem .5rem; font-size: .8rem; white-space: nowrap; }
 }
+/* אייקון המיקום ביומן: קטן, צמוד לטקסט */
+.item .where { display: flex; align-items: flex-start; gap: .25rem; }
+.item .where .icon { width: 15px; height: 15px; margin-top: .2rem; }
+/* מסך מחשב צר: הטלפון לא נשבר באמצע, והתווית "היום" יורדת שורה במקום לעלות על שם היום */
+.item .phone { white-space: nowrap; font-size: .9rem; }
+.day h3 { flex-wrap: wrap; }

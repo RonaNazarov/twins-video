@@ -62,7 +62,7 @@ export default function WeekCalendar({ client }: { client: SupabaseClient }) {
                   <a href={`#/customer/${item.customerId}`}>
                     <strong>{item.time && <span dir="ltr">{item.time}</span>} {item.title}</strong>
                     <span>{item.name}</span>
-                    {item.location && <span>{item.location}</span>}
+                    {item.location && <span className="where"><Icon name="pin" /> {item.location}</span>}
                     {item.photographer && <span>צלם: {item.photographer}</span>}
                   </a>
                   <a className="phone" href={`tel:${item.phone}`} dir="ltr">{showPhone(item.phone)}</a>
