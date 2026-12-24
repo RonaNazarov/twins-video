@@ -4,3 +4,4 @@ dist
 !.env.example
 .vercel
 .claude/settings.local.json
+photos-original
