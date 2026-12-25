@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { Field, Select } from './fields'
+import { Field, Fold, Select } from './fields'
 import { Icon } from './icons'
 import VoiceFill from './VoiceFill'
 import { fillLead } from './voice'
+import { useWide } from './useWide'
 import { EMPTY_LEAD, EVENT_TYPES, MEETING_TYPES, OUTCOMES, leadToMeeting, leadToRow, todayInIsrael, validateLead, type Lead, type LeadErrors } from './lead'
 
 export default function LeadForm({ client }: { client: SupabaseClient }) {
@@ -16,6 +17,10 @@ export default function LeadForm({ client }: { client: SupabaseClient }) {
   const [filled, setFilled] = useState<Set<keyof Lead>>(new Set())
   // עולה אחרי כל שמירה, כדי שאזור ההקלטה יתחיל מחדש ריק
   const [round, setRound] = useState(0)
+  // בטלפון: ההקלטה מאחורי כפתור, והשדות שאינם חובה בשורה אחת שנפתחת בלחיצה. במחשב הכול פתוח
+  const wide = useWide('60rem')
+  const [voiceOpen, setVoiceOpen] = useState(false)
+  const [extraOpen, setExtraOpen] = useState(false)
 
   function set(field: keyof Lead, value: string) {
     setLead((old) => ({ ...old, [field]: value }))
@@ -32,7 +37,9 @@ export default function LeadForm({ client }: { client: SupabaseClient }) {
     setErrors(found)
     const first = Object.keys(found)[0]
     if (first) {
-      document.getElementById(first)?.focus()
+      // אם השגיאה בשורה הסגורה, פותחים אותה ומחכים רגע לפני שקופצים לשדה
+      if (found.photographer || found.notes) setExtraOpen(true)
+      setTimeout(() => document.getElementById(first)?.focus())
       return
     }
     setBusy(true)
@@ -64,7 +71,7 @@ export default function LeadForm({ client }: { client: SupabaseClient }) {
       <header className="file-head">
         <div className="file-title">
           <h1><Icon name="plus" /> פנייה חדשה</h1>
-          <p>פנייה שהגיעה בטלפון או בוואטסאפ. רושמים אותה בסוף השיחה.</p>
+          <p className="lead-hint">פנייה שהגיעה בטלפון או בוואטסאפ. רושמים אותה בסוף השיחה.</p>
         </div>
       </header>
 
@@ -138,27 +145,53 @@ export default function LeadForm({ client }: { client: SupabaseClient }) {
                 </section>
               )}
 
-              <section className="part">
-                <Field name="photographer" label="צלם האירוע" error={errors.photographer}>
+              {wide ? (
+                <section className="part">
+                  <Field name="photographer" label="צלם האירוע" error={errors.photographer}>
                   <input {...bind('photographer')} autoComplete="off" />
                 </Field>
-              </section>
-            </div>
-            <div className="col-side">
-              <VoiceFill key={round} client={client} mode="new" onFill={(ai) => {
-                const result = fillLead(lead, ai)
-                setLead(result.lead)
-                setFilled(new Set(result.filled))
-                setErrors({})
-                setSaved('')
-                return result.filled.length
-              }} />
-
-              <section className="part">
-                <Field name="notes" label="הערות" error={errors.notes}>
+                </section>
+              ) : (
+                // בטלפון: צלם והערות, שאינם חובה, בשורה אחת סגורה
+                <Fold wide={false} open={extraOpen} onToggle={setExtraOpen} icon="edit" title="עוד פרטים"
+                  summary={[lead.photographer, lead.notes.trim().split('\n')[0]].filter(Boolean).join(' · ') || 'לא חובה'}>
+                  <div className="grid2">
+                    <Field name="photographer" label="צלם האירוע" error={errors.photographer}>
+                  <input {...bind('photographer')} autoComplete="off" />
+                </Field>
+                    <Field name="notes" label="הערות" error={errors.notes}>
                   <textarea {...bind('notes')} rows={3} />
                 </Field>
-              </section>
+                  </div>
+                </Fold>
+              )}
+            </div>
+            <div className="col-side">
+              {/* בטלפון ההקלטה מוסתרת מאחורי כפתור אחד, כדי שהטופס לא יתחיל בתיבה גדולה */}
+              {!wide && (
+                <button type="button" className="voice-toggle" aria-expanded={voiceOpen} onClick={() => setVoiceOpen(!voiceOpen)}>
+                  <Icon name="mic" /> {voiceOpen ? 'סגירת ההקלטה' : 'מילוי בהקלטה'}
+                </button>
+              )}
+              {(wide || voiceOpen) && (
+                <VoiceFill key={round} client={client} mode="new" onFill={(ai) => {
+                  const result = fillLead(lead, ai)
+                  setLead(result.lead)
+                  setFilled(new Set(result.filled))
+                  setErrors({})
+                  setSaved('')
+                  if (result.filled.some((f) => f === 'photographer' || f === 'notes')) setExtraOpen(true)
+                  return result.filled.length
+                }} />
+              )}
+
+              {wide && (
+                <section className="part">
+                  <Field name="notes" label="הערות" error={errors.notes}>
+                  <textarea {...bind('notes')} rows={3} />
+                </Field>
+                </section>
+              )}
             </div>
           </div>
 

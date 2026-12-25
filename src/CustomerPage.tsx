@@ -1,13 +1,13 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   STATUSES, newFromWebsite, changes, showDate, statusOptions, toForm, validateCustomer, visible,
   type Customer, type CustomerErrors, type CustomerForm,
 } from './customer'
-import { Field, Select } from './fields'
+import { Field, Fold, Select } from './fields'
 import { COLUMNS, columnOf } from './board'
 import { showPhone } from './calendar'
-import { Icon, type IconName } from './icons'
+import { Icon } from './icons'
 import { EVENT_TYPES, MEETING_TYPES, OUTCOMES, todayInIsrael } from './lead'
 import VoiceFill from './VoiceFill'
 import { currentForAi, fillCustomer } from './voice'
@@ -124,7 +124,7 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
   const late = !!customer.wait_until && show.stage1 && customer.outcome === 'waiting' && customer.wait_until <= today
 
   return (
-    <div className="file">
+    <div className="file customer-file">
       <header className="file-head">
         <div className="file-title">
           <h1><Icon name="user" /> {customer.customer_name}</h1>
@@ -326,26 +326,6 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
         </form>
       </div>
     </div>
-  )
-}
-
-/**
- * אזור בתיק הלקוח. במחשב: אזור רגיל עם כותרת, תמיד פתוח.
- * בטלפון: שורה עם סיכום קצר, שנפתחת לעריכה בלחיצה (details), כדי שהתיק לא יהיה ארוך ועמוס.
- * untitled: במחשב בלי כותרת, כי השדה עצמו כבר אומר מה הוא (הערות)
- */
-function Fold({ wide, open, onToggle, icon, title, summary, className = 'part', untitled, children }: {
-  wide: boolean; open: boolean; onToggle: (open: boolean) => void
-  icon: IconName; title: string; summary: ReactNode; className?: string; untitled?: boolean; children: ReactNode
-}) {
-  if (wide) {
-    return <section className={className}>{!untitled && <h2><Icon name={icon} /> {title}</h2>}{children}</section>
-  }
-  return (
-    <details className={`fold ${className}`} open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
-      <summary><b><Icon name={icon} /> {title}</b><span>{summary}</span></summary>
-      <div className="fold-body">{children}</div>
-    </details>
   )
 }
 

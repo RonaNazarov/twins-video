@@ -513,10 +513,12 @@ a.primary { display: grid; place-items: center; min-height: 56px; border-radius:
   .call-text, .column-marks { display: none; }
   /* סיכום ארוך בשורה סגורה לא ירחיב את הדף מעבר למסך */
   .file-body form { grid-template-columns: minmax(0, 1fr); }
-  /* הסדר בטלפון: עדכון, הודעת "מוכן", כפתור ההקלטה, ואחריהם השורות */
-  .col-main > :first-child { order: -3; }
-  .col-side > .personal { order: -2; }
-  .col-side > .voice, .col-side > .voice-toggle { order: -1; }
+  /* הסדר בתיק הלקוח בטלפון: עדכון, הודעת "מוכן", כפתור ההקלטה, ואחריהם השורות. בפנייה חדשה ההקלטה ראשונה */
+  .customer-file .col-main > :first-child { order: -3; }
+  .customer-file .col-side > .personal { order: -2; }
+  .customer-file .col-side > .voice, .customer-file .col-side > .voice-toggle { order: -1; }
+  /* בפנייה חדשה ההסבר מתחת לכותרת לא נחוץ בטלפון */
+  .lead-hint { display: none; }
   .file-body form { gap: .6rem; }
   .file-actions .primary { white-space: nowrap; }
   .file-actions .secondary { flex: none; padding: 0 1rem; }
