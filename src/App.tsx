@@ -67,8 +67,8 @@ function Studio({ client, hash }: { client: SupabaseClient; hash: string }) {
           <img src="/logo.jpg" alt="" />
         </div>
       </header>
-      {/* דף הבית רחב, כדי שהיומן והעמודות ייכנסו. מסך הלקוח ופנייה חדשה בינוניים */}
-      <main className={hash === '#/new' || hash.startsWith('#/customer/') ? 'page medium' : 'page wide'}>
+      {/* כל מסכי הסטודיו רחבים: היומן והעמודות בדף הבית, ושני הטורים בתיק לקוח ובפנייה חדשה */}
+      <main className="page wide">
         {approved ? <Screen client={client} hash={hash} /> : <p role="alert">למשתמש הזה אין הרשאה למערכת.</p>}
       </main>
     </div>

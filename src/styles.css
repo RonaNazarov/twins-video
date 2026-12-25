@@ -282,8 +282,8 @@ a.primary { display: grid; place-items: center; min-height: 56px; border-radius:
 }
 
 /* ===== מסך הלקוח: תיק לקוח ===== */
-.page.medium { max-width: 60rem; }
-.file { background: #fff; border-radius: 16px; box-shadow: 0 2px 10px rgb(30 50 70 / .07); overflow: hidden; }
+/* clip ולא hidden: hidden היה מונע מפס השמירה להישאר צף בתחתית המסך */
+.file { background: #fff; border-radius: 16px; box-shadow: 0 2px 10px rgb(30 50 70 / .07); overflow: clip; }
 .file-head { display: grid; gap: .75rem; padding: 1rem; color: #fff; background: linear-gradient(90deg, var(--teal), var(--teal-2)); }
 .file-title { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
 .file-title h1 { display: flex; align-items: center; gap: .4rem; margin: 0; font-size: 1.5rem; overflow-wrap: anywhere; }
@@ -302,7 +302,18 @@ a.primary { display: grid; place-items: center; min-height: 56px; border-radius:
 .part h2 .icon { color: var(--teal); }
 .grid2, .grid3 { display: grid; gap: 1rem; }
 .grid2 + .grid3 { margin-top: 1rem; }
-.file input, .file select, .file textarea { border-color: #cfd8df; border-radius: 10px; }
+.file input, .file select, .file textarea { border-color: #cfd8df; border-radius: 10px; scroll-margin: 1rem 0 8rem; }
+/* בטלפון טור אחד: הקלטה, עדכון, הקישור האישי, שאר השדות, הערות, ופס השמירה */
+.file-cols, .col-main, .col-side { display: contents; }
+.col-main > :first-child { order: -2; }
+.col-side > .personal { order: -1; }
+.col-side > .part { order: 1; }
+.col-side > .voice { order: -3; }
+@media (min-width: 60rem) {
+  /* במחשב שני טורים: מימין מה שמעדכנים, משמאל מה שעוזר */
+  .file-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; align-items: start; }
+  .col-main, .col-side { display: grid; gap: 1rem; }
+}
 .event-box { padding: 1rem; border: 1px solid #b9a6e6; border-radius: 12px; background: #f7f3fd; }
 .event-box h2 .icon { color: var(--purple); }
 .reminders { padding: 1rem; border: 1px solid var(--card-line); border-radius: 12px; background: #f6f8fa; }
@@ -311,7 +322,12 @@ a.primary { display: grid; place-items: center; min-height: 56px; border-radius:
 .chip.meeting { background: #e8f1fb; border-color: #b5d0ef; color: #0c447c; }
 .chip.wait { background: #fdf1df; border-color: #f2c98a; color: #7a4100; }
 .chip.late { background: #fdeceb; border-color: #e9a3a0; color: var(--error); font-weight: 600; }
-.file-actions { display: flex; flex-wrap: wrap; gap: .75rem; padding-top: 1rem; border-top: 1px solid var(--card-line); }
+/* פס השמירה צף בתחתית המסך כל עוד רואים את הטופס */
+.file-actions {
+  order: 2; position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem;
+  margin: 0 -1rem -1rem; padding: .75rem 1rem; background: #fff; border-top: 1px solid var(--card-line); box-shadow: 0 -4px 12px rgb(30 50 70 / .08);
+}
+.file-actions p { flex-basis: 100%; margin: 0; }
 .file-actions .primary {
   display: inline-flex; align-items: center; justify-content: center; gap: .4rem; flex: 1; padding: 0 1.5rem;
   background: linear-gradient(90deg, var(--teal), var(--teal-2));
@@ -320,6 +336,8 @@ a.primary { display: grid; place-items: center; min-height: 56px; border-radius:
 @media (min-width: 48rem) {
   .file-head { grid-template-columns: 1fr auto; align-items: center; padding: 1.25rem 1.5rem; }
   .file-body { padding: 1.25rem 1.5rem; }
+  .file-actions { margin: 0 -1.5rem -1.25rem; padding: .75rem 1.5rem; }
+  .file-actions p { flex-basis: auto; flex: 1 1 12rem; }
   .grid2 { grid-template-columns: 1fr 1fr; }
   .grid3 { grid-template-columns: repeat(3, 1fr); }
   .file-actions .primary, .file-actions .secondary { flex: none; min-width: 12rem; }

@@ -125,154 +125,161 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
 
       <div className="file-body">
         <form onSubmit={submit} noValidate>
-          <VoiceFill client={client} mode={show.stage1 ? 'before' : 'after'} current={currentForAi(customer)} onFill={(ai) => {
-            const result = fillCustomer(form, customer, ai)
-            setForm(result.form)
-            setFilled(new Set(result.filled))
-            setErrors({})
-            setMessage('')
-            return result.filled.length
-          }} />
-
-          <section className="part">
-            <h2><Icon name="edit" /> עדכון</h2>
-            <div className="grid2">
-              {show.stage1 ? (
-                <Field name="outcome" label="מה סוכם" required error={errors.outcome}>
-                  <Select {...bind('outcome')} options={OUTCOMES} />
-                </Field>
-              ) : (
-                <Field name="status" label="מצב העבודה" required error={errors.status}>
-                  <Select {...bind('status')} options={statusOptions(customer.status)} />
-                </Field>
-              )}
-              {show.delivery && (
-                <Field name="driveLink" label="קישור לדרייב" error={errors.driveLink}
-                  missing={form.driveLink.trim() ? undefined : 'עוד לא נוסף'}>
-                  <input {...bind('driveLink')} type="url" dir="ltr" autoComplete="off" placeholder="https://drive.google.com/..." />
-                </Field>
-              )}
-              {show.waiting && (
-                <Field name="waitUntil" label="לחכות עד" required error={errors.waitUntil}>
-                  <input {...bind('waitUntil')} type="date" min={today} />
-                </Field>
-              )}
-            </div>
-            {show.newMeeting && (
-              <div className="grid3">
-                <Field name="newMeetingType" label="סוג הפגישה" required error={errors.newMeetingType}>
-                  <Select {...bind('newMeetingType')} options={MEETING_TYPES} />
-                </Field>
-                <Field name="newMeetingDate" label="תאריך הפגישה" required error={errors.newMeetingDate}>
-                  <input {...bind('newMeetingDate')} type="date" min={today} />
-                </Field>
-                <Field name="newMeetingTime" label="שעת הפגישה" required error={errors.newMeetingTime}>
-                  <input {...bind('newMeetingTime')} type="time" />
-                </Field>
-              </div>
-            )}
-          </section>
-
-          {/* אחרי "עדכון", כי הם קשורים למצב העבודה. הקישור האישי עובד רק אחרי שנסגר אירוע, ולא כשהוא בוטל (קובץ 07) */}
-          {!show.stage1 && customer.status !== 'cancelled' && customer.personal_code && (
-            <PersonalLink phone={customer.phone} code={customer.personal_code} />
-          )}
-          {customer.status === 'ready' && (
-            <ReadyMessage client={client} customer={customer} onSent={async () => {
-              const fresh = await load(client, id)
-              if (fresh.data) setCustomer(fresh.data)
-            }} />
-          )}
-
-          <section className="part">
-            <h2><Icon name="user" /> פרטי קשר</h2>
-            <div className="grid2">
-              <Field name="name" label="שם הלקוח" required error={errors.name}>
-                <input {...bind('name')} autoComplete="off" />
-              </Field>
-              <Field name="phone" label="טלפון" required error={errors.phone}>
-                <input {...bind('phone')} type="tel" dir="ltr" autoComplete="off" />
-              </Field>
-            </div>
-          </section>
-
-          <section className={show.event ? 'part event-box' : 'part'}>
-            <h2><Icon name="calendar" /> פרטי האירוע</h2>
-            <div className="grid2">
-              <Field name="eventType" label="סוג אירוע" required error={errors.eventType}>
-                <Select {...bind('eventType')} options={EVENT_TYPES} />
-              </Field>
-              {show.event && (
-                <>
-                  <Field name="eventDate" label="תאריך האירוע" required={show.closed} error={errors.eventDate}>
-                    <input {...bind('eventDate')} type="date" />
-                  </Field>
-                  <Field name="eventTime" label="שעת האירוע" required={show.closed} error={errors.eventTime}>
-                    <input {...bind('eventTime')} type="time" />
-                  </Field>
-                  <Field name="eventLocation" label="מקום האירוע" required={show.closed} error={errors.eventLocation}>
-                    <input {...bind('eventLocation')} autoComplete="off" />
-                  </Field>
-                  <Field name="price" label="מחיר שסוכם (₪)" required={show.closed} error={errors.price}>
-                    <input {...bind('price')} inputMode="decimal" dir="ltr" autoComplete="off" />
-                  </Field>
-                </>
-              )}
-              <Field name="photographer" label="צלם האירוע" error={errors.photographer}
-                missing={form.photographer.trim() ? undefined : 'עוד לא נקבע'}>
-                <input {...bind('photographer')} autoComplete="off" />
-              </Field>
-            </div>
-          </section>
-
-          {show.meeting && (
-            <section className="part">
-              <h2><Icon name="calendar" /> הפגישה</h2>
-              <div className="grid3">
-                <Field name="meetingType" label="סוג הפגישה" required error={errors.meetingType}>
-                  <Select {...bind('meetingType')} options={MEETING_TYPES} />
-                </Field>
-                <Field name="meetingDate" label="תאריך הפגישה" required error={errors.meetingDate}>
-                  <input {...bind('meetingDate')} type="date" />
-                </Field>
-                <Field name="meetingTime" label="שעת הפגישה" required error={errors.meetingTime}>
-                  <input {...bind('meetingTime')} type="time" />
-                </Field>
-              </div>
-            </section>
-          )}
-
-          {/* תזכורות: מה שנשמר, לקריאה בלבד. עורכים בשדות למעלה */}
-          {(customer.meetings.length > 0 || (show.stage1 && customer.outcome === 'waiting' && customer.wait_until)) && (
-            <section className="part reminders">
-              <h2><Icon name="alarm" /> יומן ותזכורות</h2>
-              <ul>
-                {customer.meetings.map((m) => (
-                  <li key={m.id} className="chip meeting">
-                    {MEETING_TYPES[m.type as keyof typeof MEETING_TYPES]} · {showDate(m.meeting_date)} · <span dir="ltr">{m.meeting_time.slice(0, 5)}</span>
-                    {m.meeting_date < today && ' · עברה'}
-                  </li>
-                ))}
-                {show.stage1 && customer.outcome === 'waiting' && customer.wait_until && (
-                  <li className={late ? 'chip wait late' : 'chip wait'}>
-                    לחזור אליהם עד {showDate(customer.wait_until)}{late && ' · דחוף'}
-                  </li>
+          {/* במחשב שני טורים: מימין מה שמעדכנים, משמאל מה שעוזר. בטלפון טור אחד, והסדר נקבע ב-CSS */}
+          <div className="file-cols">
+            <div className="col-main">
+              <section className="part">
+                <h2><Icon name="edit" /> עדכון</h2>
+                <div className="grid2">
+                  {show.stage1 ? (
+                    <Field name="outcome" label="מה סוכם" required error={errors.outcome}>
+                      <Select {...bind('outcome')} options={OUTCOMES} />
+                    </Field>
+                  ) : (
+                    <Field name="status" label="מצב העבודה" required error={errors.status}>
+                      <Select {...bind('status')} options={statusOptions(customer.status)} />
+                    </Field>
+                  )}
+                  {show.delivery && (
+                    <Field name="driveLink" label="קישור לדרייב" error={errors.driveLink}
+                      missing={form.driveLink.trim() ? undefined : 'עוד לא נוסף'}>
+                      <input {...bind('driveLink')} type="url" dir="ltr" autoComplete="off" placeholder="https://drive.google.com/..." />
+                    </Field>
+                  )}
+                  {show.waiting && (
+                    <Field name="waitUntil" label="לחכות עד" required error={errors.waitUntil}>
+                      <input {...bind('waitUntil')} type="date" min={today} />
+                    </Field>
+                  )}
+                </div>
+                {show.newMeeting && (
+                  <div className="grid3">
+                    <Field name="newMeetingType" label="סוג הפגישה" required error={errors.newMeetingType}>
+                      <Select {...bind('newMeetingType')} options={MEETING_TYPES} />
+                    </Field>
+                    <Field name="newMeetingDate" label="תאריך הפגישה" required error={errors.newMeetingDate}>
+                      <input {...bind('newMeetingDate')} type="date" min={today} />
+                    </Field>
+                    <Field name="newMeetingTime" label="שעת הפגישה" required error={errors.newMeetingTime}>
+                      <input {...bind('newMeetingTime')} type="time" />
+                    </Field>
+                  </div>
                 )}
-              </ul>
-            </section>
-          )}
+              </section>
 
-          <section className="part">
-            <Field name="notes" label="הערות" error={errors.notes}>
-              <textarea {...bind('notes')} rows={3} />
-            </Field>
-          </section>
+              <section className="part">
+                <h2><Icon name="user" /> פרטי קשר</h2>
+                <div className="grid2">
+                  <Field name="name" label="שם הלקוח" required error={errors.name}>
+                    <input {...bind('name')} autoComplete="off" />
+                  </Field>
+                  <Field name="phone" label="טלפון" required error={errors.phone}>
+                    <input {...bind('phone')} type="tel" dir="ltr" autoComplete="off" />
+                  </Field>
+                </div>
+              </section>
 
-          {failed && <p className="error" role="alert">{failed}</p>}
-          <p className="success" role="status">{message}</p>
+              <section className={show.event ? 'part event-box' : 'part'}>
+                <h2><Icon name="calendar" /> פרטי האירוע</h2>
+                <div className="grid2">
+                  <Field name="eventType" label="סוג אירוע" required error={errors.eventType}>
+                    <Select {...bind('eventType')} options={EVENT_TYPES} />
+                  </Field>
+                  {show.event && (
+                    <>
+                      <Field name="eventDate" label="תאריך האירוע" required={show.closed} error={errors.eventDate}>
+                        <input {...bind('eventDate')} type="date" />
+                      </Field>
+                      <Field name="eventTime" label="שעת האירוע" required={show.closed} error={errors.eventTime}>
+                        <input {...bind('eventTime')} type="time" />
+                      </Field>
+                      <Field name="eventLocation" label="מקום האירוע" required={show.closed} error={errors.eventLocation}>
+                        <input {...bind('eventLocation')} autoComplete="off" />
+                      </Field>
+                      <Field name="price" label="מחיר שסוכם (₪)" required={show.closed} error={errors.price}>
+                        <input {...bind('price')} inputMode="decimal" dir="ltr" autoComplete="off" />
+                      </Field>
+                    </>
+                  )}
+                  <Field name="photographer" label="צלם האירוע" error={errors.photographer}
+                    missing={form.photographer.trim() ? undefined : 'עוד לא נקבע'}>
+                    <input {...bind('photographer')} autoComplete="off" />
+                  </Field>
+                </div>
+              </section>
+
+              {show.meeting && (
+                <section className="part">
+                  <h2><Icon name="calendar" /> הפגישה</h2>
+                  <div className="grid3">
+                    <Field name="meetingType" label="סוג הפגישה" required error={errors.meetingType}>
+                      <Select {...bind('meetingType')} options={MEETING_TYPES} />
+                    </Field>
+                    <Field name="meetingDate" label="תאריך הפגישה" required error={errors.meetingDate}>
+                      <input {...bind('meetingDate')} type="date" />
+                    </Field>
+                    <Field name="meetingTime" label="שעת הפגישה" required error={errors.meetingTime}>
+                      <input {...bind('meetingTime')} type="time" />
+                    </Field>
+                  </div>
+                </section>
+              )}
+
+              {/* תזכורות: מה שנשמר, לקריאה בלבד. עורכים בשדות למעלה */}
+              {(customer.meetings.length > 0 || (show.stage1 && customer.outcome === 'waiting' && customer.wait_until)) && (
+                <section className="part reminders">
+                  <h2><Icon name="alarm" /> יומן ותזכורות</h2>
+                  <ul>
+                    {customer.meetings.map((m) => (
+                      <li key={m.id} className="chip meeting">
+                        {MEETING_TYPES[m.type as keyof typeof MEETING_TYPES]} · {showDate(m.meeting_date)} · <span dir="ltr">{m.meeting_time.slice(0, 5)}</span>
+                        {m.meeting_date < today && ' · עברה'}
+                      </li>
+                    ))}
+                    {show.stage1 && customer.outcome === 'waiting' && customer.wait_until && (
+                      <li className={late ? 'chip wait late' : 'chip wait'}>
+                        לחזור אליהם עד {showDate(customer.wait_until)}{late && ' · דחוף'}
+                      </li>
+                    )}
+                  </ul>
+                </section>
+              )}
+            </div>
+            <div className="col-side">
+              <VoiceFill client={client} mode={show.stage1 ? 'before' : 'after'} current={currentForAi(customer)} onFill={(ai) => {
+                const result = fillCustomer(form, customer, ai)
+                setForm(result.form)
+                setFilled(new Set(result.filled))
+                setErrors({})
+                setMessage('')
+                return result.filled.length
+              }} />
+
+              {/* בטלפון הם מופיעים מיד אחרי "עדכון" (הסדר ב-CSS), כי הם קשורים למצב העבודה. הקישור האישי עובד רק אחרי שנסגר אירוע, ולא כשהוא בוטל (קובץ 07) */}
+              {!show.stage1 && customer.status !== 'cancelled' && customer.personal_code && (
+                <PersonalLink phone={customer.phone} code={customer.personal_code} />
+              )}
+              {customer.status === 'ready' && (
+                <ReadyMessage client={client} customer={customer} onSent={async () => {
+                  const fresh = await load(client, id)
+                  if (fresh.data) setCustomer(fresh.data)
+                }} />
+              )}
+
+              <section className="part">
+                <Field name="notes" label="הערות" error={errors.notes}>
+                  <textarea {...bind('notes')} rows={3} />
+                </Field>
+              </section>
+            </div>
+          </div>
+
+          {/* פס צף בתחתית המסך: השמירה וההודעות תמיד גלויות, גם בלי לגלול למטה */}
           <div className="file-actions">
             <button className="primary" disabled={busy}><Icon name="save" /> {busy ? 'שומר…' : 'שמירת שינויים'}</button>
             <a className="secondary" href="#/admin">חזרה ללוח</a>
+            {failed && <p className="error" role="alert">{failed}</p>}
+            <p className="success" role="status">{message}</p>
           </div>
         </form>
       </div>
