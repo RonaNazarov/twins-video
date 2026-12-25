@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   STATUSES, newFromWebsite, changes, showDate, statusOptions, toForm, validateCustomer, visible,
@@ -7,11 +7,21 @@ import {
 import { Field, Select } from './fields'
 import { COLUMNS, columnOf } from './board'
 import { showPhone } from './calendar'
-import { Icon } from './icons'
+import { Icon, type IconName } from './icons'
 import { EVENT_TYPES, MEETING_TYPES, OUTCOMES, todayInIsrael } from './lead'
 import VoiceFill from './VoiceFill'
 import { currentForAi, fillCustomer } from './voice'
 import { linkMessage, personalLink, readyMessage, showMomentTime, whatsappTo } from './personal'
+import { useWide } from './useWide'
+
+type FoldName = 'contact' | 'event' | 'meeting' | 'reminders' | 'personal' | 'notes'
+/** באיזו שורה נמצא כל שדה, כדי לפתוח אותה כשיש בו שגיאה או כשה-AI מילא אותו */
+const FOLD_OF: Partial<Record<keyof CustomerForm, FoldName>> = {
+  name: 'contact', phone: 'contact',
+  eventType: 'event', eventDate: 'event', eventTime: 'event', eventLocation: 'event', price: 'event', photographer: 'event',
+  meetingType: 'meeting', meetingDate: 'meeting', meetingTime: 'meeting',
+  notes: 'notes',
+}
 
 const load = (client: SupabaseClient, id: string) =>
   client.from('jobs')
@@ -30,6 +40,10 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
   const [busy, setBusy] = useState(false)
   // השדות שה-AI מילא, כדי לסמן אותם עד שהצלם בודק
   const [filled, setFilled] = useState<Set<keyof CustomerForm>>(new Set())
+  // בטלפון: אילו שורות פתוחות, והאם אזור ההקלטה פתוח. במחשב הכול תמיד פתוח
+  const wide = useWide('60rem')
+  const [open, setOpen] = useState<Set<FoldName>>(new Set())
+  const [voiceOpen, setVoiceOpen] = useState(false)
 
   useEffect(() => {
     load(client, id).then(({ data }) => {
@@ -40,6 +54,14 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
   }, [client, id])
 
   if (!customer || !form) return failed ? <p className="error" role="alert">{failed}</p> : <p>טוען…</p>
+
+  /** פותח את השורות של השדות האלה */
+  function openFor(fields: string[]) {
+    const names = fields.map((f) => FOLD_OF[f as keyof CustomerForm]).filter((n): n is FoldName => !!n)
+    if (names.length) setOpen((old) => new Set([...old, ...names]))
+  }
+  const toggle = (name: FoldName) => (isOpen: boolean) =>
+    setOpen((old) => { const next = new Set(old); if (isOpen) next.add(name); else next.delete(name); return next })
 
   function set(field: keyof CustomerForm, value: string) {
     setForm((old) => old && { ...old, [field]: value })
@@ -58,7 +80,9 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
     if (Object.keys(found).length) {
       // השדה הראשון לפי הסדר שבמסך
       const first = [...e.currentTarget.querySelectorAll<HTMLElement>('[id]')].find((el) => el.id in found)
-      first?.focus()
+      // בטלפון השדה יכול להיות בשורה סגורה: פותחים אותה, ומחכים רגע שתיפתח לפני שקופצים לשדה
+      openFor(Object.keys(found))
+      setTimeout(() => first?.focus())
       return
     }
     const { job, meeting } = changes(form, customer)
@@ -104,7 +128,12 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
       <header className="file-head">
         <div className="file-title">
           <h1><Icon name="user" /> {customer.customer_name}</h1>
-          <a className="call" href={`tel:${customer.phone}`}><Icon name="phone" /> התקשר <span dir="ltr">({showPhone(customer.phone)})</span></a>
+          <a className="call" href={`tel:${customer.phone}`} aria-label={`התקשרות ל${customer.customer_name}`}>
+            <Icon name="phone" /> <span className="call-text">התקשר <span dir="ltr">({showPhone(customer.phone)})</span></span>
+          </a>
+          <a className="call" href={whatsappTo(customer.phone, '')} target="_blank" rel="noopener" aria-label={`וואטסאפ ל${customer.customer_name}`}>
+            <Icon name="message" /> <span className="call-text">וואטסאפ</span>
+          </a>
           {/* לפני שנסגר: מה סוכם. אחרי שנסגר: מצב העבודה */}
           <p>
             {EVENT_TYPES[customer.event_type as keyof typeof EVENT_TYPES]}
@@ -167,8 +196,7 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
                 )}
               </section>
 
-              <section className="part">
-                <h2><Icon name="user" /> פרטי קשר</h2>
+              <Fold wide={wide} open={open.has('contact')} onToggle={toggle('contact')} icon="user" title="פרטי קשר" summary={form.phone.length === 10 ? showPhone(form.phone) : form.phone}>
                 <div className="grid2">
                   <Field name="name" label="שם הלקוח" required error={errors.name}>
                     <input {...bind('name')} autoComplete="off" />
@@ -177,10 +205,10 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
                     <input {...bind('phone')} type="tel" dir="ltr" autoComplete="off" />
                   </Field>
                 </div>
-              </section>
+              </Fold>
 
-              <section className={show.event ? 'part event-box' : 'part'}>
-                <h2><Icon name="calendar" /> פרטי האירוע</h2>
+              <Fold wide={wide} open={open.has('event')} onToggle={toggle('event')} className={show.event ? 'part event-box' : 'part'} icon="calendar" title="פרטי האירוע"
+                summary={eventSummary(form, show.event, show.closed)}>
                 <div className="grid2">
                   <Field name="eventType" label="סוג אירוע" required error={errors.eventType}>
                     <Select {...bind('eventType')} options={EVENT_TYPES} />
@@ -206,11 +234,11 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
                     <input {...bind('photographer')} autoComplete="off" />
                   </Field>
                 </div>
-              </section>
+              </Fold>
 
               {show.meeting && (
-                <section className="part">
-                  <h2><Icon name="calendar" /> הפגישה</h2>
+                <Fold wide={wide} open={open.has('meeting')} onToggle={toggle('meeting')} icon="calendar" title="הפגישה"
+                  summary={[MEETING_TYPES[form.meetingType as keyof typeof MEETING_TYPES], form.meetingDate && showDate(form.meetingDate), form.meetingTime].filter(Boolean).join(' · ')}>
                   <div className="grid3">
                     <Field name="meetingType" label="סוג הפגישה" required error={errors.meetingType}>
                       <Select {...bind('meetingType')} options={MEETING_TYPES} />
@@ -222,13 +250,14 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
                       <input {...bind('meetingTime')} type="time" />
                     </Field>
                   </div>
-                </section>
+                </Fold>
               )}
 
               {/* תזכורות: מה שנשמר, לקריאה בלבד. עורכים בשדות למעלה */}
               {(customer.meetings.length > 0 || (show.stage1 && customer.outcome === 'waiting' && customer.wait_until)) && (
-                <section className="part reminders">
-                  <h2><Icon name="alarm" /> יומן ותזכורות</h2>
+                <Fold wide={wide} open={open.has('reminders')} onToggle={toggle('reminders')} className="part reminders" icon="alarm" title="יומן ותזכורות"
+                  summary={[customer.meetings.length === 1 ? 'פגישה אחת' : customer.meetings.length > 1 ? `${customer.meetings.length} פגישות` : '',
+                    show.stage1 && customer.outcome === 'waiting' && customer.wait_until ? `לחזור עד ${showDate(customer.wait_until)}` : ''].filter(Boolean).join(' · ')}>
                   <ul>
                     {customer.meetings.map((m) => (
                       <li key={m.id} className="chip meeting">
@@ -242,23 +271,36 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
                       </li>
                     )}
                   </ul>
-                </section>
+                </Fold>
               )}
             </div>
             <div className="col-side">
-              <VoiceFill client={client} mode={show.stage1 ? 'before' : 'after'} current={currentForAi(customer)} onFill={(ai) => {
-                const result = fillCustomer(form, customer, ai)
-                setForm(result.form)
-                setFilled(new Set(result.filled))
-                setErrors({})
-                setMessage('')
-                return result.filled.length
-              }} />
+              {/* בטלפון ההקלטה מוסתרת מאחורי כפתור אחד, כדי שהתיק לא יתחיל בתיבה גדולה */}
+              {!wide && (
+                <button type="button" className="voice-toggle" aria-expanded={voiceOpen} onClick={() => setVoiceOpen(!voiceOpen)}>
+                  <Icon name="mic" /> {voiceOpen ? 'סגירת ההקלטה' : 'עדכון בהקלטה'}
+                </button>
+              )}
+              {(wide || voiceOpen) && (
+                <VoiceFill client={client} mode={show.stage1 ? 'before' : 'after'} current={currentForAi(customer)} onFill={(ai) => {
+                  const result = fillCustomer(form, customer, ai)
+                  setForm(result.form)
+                  setFilled(new Set(result.filled))
+                  setErrors({})
+                  setMessage('')
+                  openFor(result.filled)
+                  return result.filled.length
+                }} />
+              )}
 
               {/* בטלפון הם מופיעים מיד אחרי "עדכון" (הסדר ב-CSS), כי הם קשורים למצב העבודה. הקישור האישי עובד רק אחרי שנסגר אירוע, ולא כשהוא בוטל (קובץ 07) */}
-              {!show.stage1 && customer.status !== 'cancelled' && customer.personal_code && (
-                <PersonalLink phone={customer.phone} code={customer.personal_code} />
-              )}
+              {!show.stage1 && customer.status !== 'cancelled' && customer.personal_code && (wide
+                ? <PersonalLink phone={customer.phone} code={customer.personal_code} />
+                : (
+                  <Fold wide={wide} open={open.has('personal')} onToggle={toggle('personal')} icon="user" title="העמוד האישי" summary="הקישור שהלקוח רואה">
+                    <PersonalLink phone={customer.phone} code={customer.personal_code} bare />
+                  </Fold>
+                ))}
               {customer.status === 'ready' && (
                 <ReadyMessage client={client} customer={customer} onSent={async () => {
                   const fresh = await load(client, id)
@@ -266,11 +308,11 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
                 }} />
               )}
 
-              <section className="part">
+              <Fold wide={wide} open={open.has('notes')} onToggle={toggle('notes')} icon="edit" title="הערות" summary={form.notes.trim().split('\n')[0] || 'אין הערות'} untitled>
                 <Field name="notes" label="הערות" error={errors.notes}>
                   <textarea {...bind('notes')} rows={3} />
                 </Field>
-              </section>
+              </Fold>
             </div>
           </div>
 
@@ -287,8 +329,41 @@ export default function CustomerPage({ client, id }: { client: SupabaseClient; i
   )
 }
 
+/**
+ * אזור בתיק הלקוח. במחשב: אזור רגיל עם כותרת, תמיד פתוח.
+ * בטלפון: שורה עם סיכום קצר, שנפתחת לעריכה בלחיצה (details), כדי שהתיק לא יהיה ארוך ועמוס.
+ * untitled: במחשב בלי כותרת, כי השדה עצמו כבר אומר מה הוא (הערות)
+ */
+function Fold({ wide, open, onToggle, icon, title, summary, className = 'part', untitled, children }: {
+  wide: boolean; open: boolean; onToggle: (open: boolean) => void
+  icon: IconName; title: string; summary: ReactNode; className?: string; untitled?: boolean; children: ReactNode
+}) {
+  if (wide) {
+    return <section className={className}>{!untitled && <h2><Icon name={icon} /> {title}</h2>}{children}</section>
+  }
+  return (
+    <details className={`fold ${className}`} open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
+      <summary><b><Icon name={icon} /> {title}</b><span>{summary}</span></summary>
+      <div className="fold-body">{children}</div>
+    </details>
+  )
+}
+
+/** הסיכום של פרטי האירוע בשורה הסגורה: שעה, מקום, מחיר וצלם, ומה חסר */
+function eventSummary(form: CustomerForm, event: boolean, closed: boolean) {
+  const type = EVENT_TYPES[form.eventType as keyof typeof EVENT_TYPES] ?? ''
+  if (!event) return type
+  const parts = [form.eventTime, form.eventLocation, form.price && `${form.price} ₪`, form.photographer].filter(Boolean)
+  return (
+    <>
+      {parts.join(' · ') || type}
+      {closed && !form.photographer.trim() && <span className="missing"> · חסר צלם</span>}
+    </>
+  )
+}
+
 /** הקישור לעמוד האישי, שהצלם שולח ללקוח */
-function PersonalLink({ phone, code }: { phone: string; code: string }) {
+function PersonalLink({ phone, code, bare }: { phone: string; code: string; bare?: boolean }) {
   const [copied, setCopied] = useState('')
   const link = personalLink(code)
 
@@ -302,8 +377,8 @@ function PersonalLink({ phone, code }: { phone: string; code: string }) {
   }
 
   return (
-    <section className="personal">
-      <h2>העמוד האישי של הלקוח</h2>
+    <section className={bare ? 'personal bare' : 'personal'}>
+      {!bare && <h2>העמוד האישי של הלקוח</h2>}
       <p>הלקוח רואה שם רק את מצב העבודה ומתי הוא עודכן.</p>
       <a className="secondary" href={whatsappTo(phone, linkMessage(link))} target="_blank" rel="noopener">שליחת הקישור בוואטסאפ</a>
       <button type="button" className="secondary" onClick={copy}>העתקת הקישור</button>

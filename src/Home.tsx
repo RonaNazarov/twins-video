@@ -8,21 +8,7 @@ import { readyMessage, whatsappTo } from './personal'
 import { Icon, type IconName } from './icons'
 import WeekCalendar from './WeekCalendar'
 import WeekStrip from './WeekStrip'
-
-// מעל הרוחב הזה (מחשב) רואים את היומן המלא ואת שלוש העמודות. מתחתיו (טלפון) רצועת שבוע ולשוניות
-const WIDE = '(min-width: 64rem)'
-
-/** האם המסך רחב. מתעדכן כשמשנים את גודל החלון */
-function useWide() {
-  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches)
-  useEffect(() => {
-    const media = window.matchMedia(WIDE)
-    const update = () => setWide(media.matches)
-    media.addEventListener('change', update)
-    return () => media.removeEventListener('change', update)
-  }, [])
-  return wide
-}
+import { useWide } from './useWide'
 
 export default function Home({ client }: { client: SupabaseClient }) {
   const [customers, setCustomers] = useState<BoardCustomer[]>()
@@ -38,7 +24,8 @@ export default function Home({ client }: { client: SupabaseClient }) {
   }, [client])
 
   const searching = query.trim() !== ''
-  const wide = useWide()
+  // במחשב רואים את היומן המלא ואת שלוש העמודות. בטלפון רצועת שבוע ולשוניות
+  const wide = useWide('64rem')
 
   return (
     <div className="home">

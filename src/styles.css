@@ -311,6 +311,7 @@ a.primary { display: grid; place-items: center; min-height: 56px; border-radius:
 .col-side > .personal { order: -1; }
 .col-side > .part { order: 1; }
 .col-side > .voice { order: -3; }
+.col-side > .voice-toggle { order: -3; }
 @media (min-width: 60rem) {
   /* במחשב שני טורים: מימין מה שמעדכנים, משמאל מה שעוזר */
   .file-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; align-items: start; }
@@ -483,3 +484,39 @@ a.primary { display: grid; place-items: center; min-height: 56px; border-radius:
 .fab .icon { width: 28px; height: 28px; }
 /* מקום בתחתית, כדי שהכפתור הצף לא יסתיר את הכרטיס האחרון */
 .home:has(.fab) { padding-bottom: 5rem; }
+
+/* ===== תיק הלקוח בטלפון: כרטיס עליון קטן, כפתור הקלטה, ושורות שנפתחות בלחיצה ===== */
+.voice-toggle {
+  display: flex; align-items: center; justify-content: center; gap: .4rem; width: 100%; min-height: 48px;
+  border: 1px solid #f2c98a; border-radius: 999px; background: #fffaf2; color: #8a4a00; font: inherit; font-weight: 700;
+}
+.fold { border: 1px solid var(--card-line); border-radius: 12px; background: #fff; }
+.fold.part.event-box, .fold.part.reminders { padding: 0; }
+.fold > summary { list-style: none; display: flex; align-items: center; gap: .5rem; min-height: 52px; padding: .5rem .8rem; cursor: pointer; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary b { flex: none; display: flex; align-items: center; gap: .35rem; }
+.fold > summary b .icon { color: var(--teal); width: 18px; height: 18px; }
+.fold.event-box > summary b .icon { color: var(--purple); }
+.fold > summary > span { flex: 1; min-width: 0; color: var(--muted); font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* החץ בסוף השורה: למטה כשסגור, למעלה כשפתוח */
+.fold > summary::after { content: ''; flex: none; width: .5rem; height: .5rem; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); margin-bottom: .2rem; transition: transform .15s; }
+.fold[open] > summary::after { transform: rotate(-135deg); margin: .2rem 0 0; }
+.fold-body { padding: 0 .8rem .9rem; }
+.personal.bare { margin: 0; padding: 0; border: 0; }
+@media (max-width: 59.99rem) {
+  /* בכרטיס העליון: טלפון ווואטסאפ ככפתורים עגולים. השורה של שלוש העמודות לא מופיעה */
+  .file-title h1 { flex: 1; font-size: 1.35rem; }
+  .file-head .call { width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .file-head .call .icon { width: 20px; height: 20px; }
+  .call-text, .column-marks { display: none; }
+  /* סיכום ארוך בשורה סגורה לא ירחיב את הדף מעבר למסך */
+  .file-body form { grid-template-columns: minmax(0, 1fr); }
+  /* הסדר בטלפון: עדכון, הודעת "מוכן", כפתור ההקלטה, ואחריהם השורות */
+  .col-main > :first-child { order: -3; }
+  .col-side > .personal { order: -2; }
+  .col-side > .voice, .col-side > .voice-toggle { order: -1; }
+  .file-body form { gap: .6rem; }
+  .file-actions .primary { white-space: nowrap; }
+  .file-actions .secondary { flex: none; padding: 0 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { .fold > summary::after { transition: none; } }
