@@ -78,10 +78,10 @@ a.primary { display: grid; place-items: center; min-height: 56px; border-radius:
 }
 
 .lp-hero { display: grid; background: linear-gradient(135deg, #8c0a4a, #5a1233); color: #fff; }
-.lp-hero img { display: block; width: 100%; height: 100%; min-height: 14rem; object-fit: cover; }
-.lp-hero-text { display: grid; align-content: center; gap: .9rem; padding: 2rem 1.25rem; }
+.lp-hero img { display: block; width: 100%; height: 10.5rem; object-fit: cover; object-position: center 40%; }
+.lp-hero-text { display: grid; align-content: center; gap: .6rem; padding: 1.25rem 1.25rem 1.4rem; }
 .lp-tag { justify-self: start; padding: .3rem .9rem; border-radius: 999px; background: #e9a06b; color: #3d1a05; font-size: .9rem; font-weight: 600; }
-.lp .lp-hero h1 { margin: 0; color: #fff; font-size: clamp(1.8rem, 4vw, 2.8rem); line-height: 1.25; }
+.lp .lp-hero h1 { margin: 0; color: #fff; font-size: clamp(1.55rem, 4vw, 2.6rem); line-height: 1.25; text-wrap: balance; }
 .lp-hero p:last-child { color: #f6dbe7; max-width: 32rem; }
 
 .lp-gallery { max-width: 72rem; margin: 0 auto; padding: 2.5rem 1rem 1rem; text-align: center; }
@@ -154,8 +154,8 @@ a.primary { display: grid; place-items: center; min-height: 56px; border-radius:
 }
 @media (min-width: 60rem) {
   .lp-hero { grid-template-columns: 2fr 3fr; }
-  .lp-hero-text { padding: 3rem 2.5rem; }
-  .lp-hero img { min-height: 22rem; max-height: 28rem; }
+  .lp-hero-text { gap: .9rem; padding: 2.25rem 2.5rem; }
+  .lp-hero img { height: 100%; min-height: 18rem; max-height: 22rem; }
   .carousel { --k: 4; }
   /* יותר רווח בין הטופס לביקורות */
   .lp-contact { grid-template-columns: 3fr 2fr; gap: 4rem; }
