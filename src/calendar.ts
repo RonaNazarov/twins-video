@@ -77,3 +77,37 @@ export function groupByDay(items: CalendarItem[], days: string[]) {
       .sort((a, b) => (a.time || '99') .localeCompare(b.time || '99')),
   }))
 }
+
+// ===== רצועת השבוע בטלפון =====
+
+export const DAY_LETTERS = ["א'", "ב'", "ג'", "ד'", "ה'", "ו'", "ש'"]
+
+/** "דצמבר 2026" */
+export const monthTitle = (day: string) =>
+  toDate(day).toLocaleDateString('he-IL', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+/** 20-26 כשהשבוע כולו באותו חודש, 27.12-2.1 כשהוא עובר חודש */
+export function weekLabel(start: string) {
+  const end = addDays(start, 6)
+  return start.slice(5, 7) === end.slice(5, 7)
+    ? `${Number(start.slice(8))}-${Number(end.slice(8))}`
+    : `${shortDate(start)}-${shortDate(end)}`
+}
+
+/** הנקודות מתחת ליום: אחת לכל פגישה ואירוע, עד 3. more אומר שיש עוד */
+export function dayDots(items: CalendarItem[], max = 3) {
+  return { dots: items.slice(0, max).map((item) => item.kind), more: items.length > max }
+}
+
+/** "פגישה אחת · 2 אירועים". יום ריק: "" */
+export function dayCount(items: CalendarItem[]) {
+  const meetings = items.filter((item) => item.kind === 'meeting').length
+  const events = items.length - meetings
+  return [
+    meetings === 1 ? 'פגישה אחת' : meetings > 1 ? `${meetings} פגישות` : '',
+    events === 1 ? 'אירוע אחד' : events > 1 ? `${events} אירועים` : '',
+  ].filter(Boolean).join(' · ')
+}
+
+/** היום שנבחר כשעוברים לשבוע: היום עצמו אם הוא בשבוע הזה, אחרת יום ראשון */
+export const pickDay = (start: string, today: string) => (weekStart(today) === start ? today : start)

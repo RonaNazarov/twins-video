@@ -41,6 +41,8 @@ a { color: var(--accent); }
 .back { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 .missing { font-weight: 400; color: #8a4b00; }
 .home { display: grid; gap: 1rem; margin-top: 1rem; }
+/* בלי זה, שורת הלשוניות הארוכה מרחיבה את כל הדף מעבר למסך */
+.home > * { min-width: 0; }
 .home h1, form h2 { font-size: 1.1rem; margin: .5rem 0 0; }
 a.primary { display: grid; place-items: center; min-height: 56px; border-radius: 8px; text-decoration: none; font-size: 1.1rem; }
 .customers { list-style: none; margin: 0; padding: 0; }
@@ -413,3 +415,71 @@ a.primary { display: grid; place-items: center; min-height: 56px; border-radius:
 .doubts ul { margin: .3rem 0 0; padding-inline-start: 1.2rem; }
 /* שדה שה-AI מילא: מסומן עד שהצלם משנה אותו */
 .file input.ai, .file select.ai, .file textarea.ai { background: #fff6c8; border-color: #e0b400; box-shadow: 0 0 0 2px rgb(224 180 0 / .25); }
+
+/* ===== דף הבית בטלפון: רצועת שבוע, לו"ז היום שנבחר, לשוניות וכפתור צף ===== */
+.strip { display: grid; gap: .75rem; padding: 1rem; background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgb(30 50 70 / .07); }
+.strip-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.strip h2 { margin: 0; font-size: 1.1rem; }
+.strip-month { display: flex; align-items: center; gap: .4rem; min-height: 40px; padding: 0; background: none; border: 0; color: var(--ink); font: inherit; font-weight: 700; }
+.strip-month .icon { color: var(--teal); }
+.strip-week { display: flex; align-items: center; gap: .15rem; }
+.strip-label { padding: .2rem .7rem; border-radius: 999px; background: #e6f4f2; color: #0b5a55; font-size: .85rem; white-space: nowrap; }
+.strip-arrow { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; background: none; border: 0; color: var(--muted); }
+.strip-days { list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; margin: 0; padding: 0; }
+.strip-day {
+  display: grid; justify-items: center; gap: .15rem; width: 100%; min-height: 4.6rem; padding: .45rem 0 .4rem;
+  background: none; border: 0; border-radius: 14px; color: var(--ink); font: inherit;
+}
+.strip-day small { color: var(--muted); font-size: .8rem; }
+.strip-day strong { font-size: 1.15rem; }
+.strip-day.today strong { color: var(--teal); }
+.strip-day[aria-pressed='true'] { background: linear-gradient(180deg, var(--teal-2), var(--teal)); color: #fff; box-shadow: 0 4px 12px rgb(19 128 138 / .3); }
+.strip-day[aria-pressed='true'] small, .strip-day[aria-pressed='true'] strong { color: #fff; }
+.dots { display: flex; align-items: center; gap: 3px; min-height: 8px; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; }
+.dots i.meeting { background: var(--meeting); }
+.dots i.event { background: var(--event); }
+.dots b { font-size: .7rem; line-height: 1; color: var(--muted); }
+.strip-day[aria-pressed='true'] .dots i { background: #fff; }
+.strip-day[aria-pressed='true'] .dots b { color: #fff; }
+.agenda { display: grid; gap: .5rem; padding: .75rem; border-radius: 12px; background: #f6f8fa; }
+.agenda h3 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .1rem .5rem; margin: 0; font-size: 1rem; }
+.agenda h3 small { color: var(--muted); font-weight: 400; font-size: .85rem; white-space: nowrap; }
+.agenda ul { list-style: none; display: grid; gap: .5rem; margin: 0; padding: 0; }
+.agenda .empty { margin: 0; }
+.agenda-item {
+  display: flex; align-items: center; gap: .65rem; min-height: 3.2rem; padding: .5rem .65rem;
+  background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgb(30 50 70 / .08); color: var(--ink); text-decoration: none;
+}
+.agenda-item .time { flex: none; padding: .2rem .5rem; border-radius: 8px; font-weight: 700; font-size: .9rem; }
+.agenda-item.meeting .time { background: #e8f1fb; color: #0c447c; }
+.agenda-item.event .time { background: #f1e9fb; color: #4f2687; }
+.agenda-item .what { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.agenda-item .what small { color: var(--muted); }
+.agenda-item > .icon { flex: none; color: var(--muted); }
+.agenda-item.meeting > .icon { color: var(--meeting); }
+.agenda-item.event > .icon { color: var(--event); }
+
+/* שלוש הלשוניות תמיד נכנסות ברוחב המסך. בטלפון צר מילה יכולה לרדת שורה */
+.tabs { display: flex; gap: .35rem; }
+.tab {
+  flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: .35rem; min-height: 48px; padding: .3rem .5rem;
+  background: #fff; border: 1px solid var(--card-line); border-radius: 999px; color: var(--ink); font: inherit; font-size: .9rem; line-height: 1.15; text-align: center;
+}
+.tab .count { display: grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 .3rem; border-radius: 999px; background: #eef2f5; font-size: .8rem; }
+.tab[aria-pressed='true'] { color: #fff; border-color: transparent; font-weight: 700; }
+.tab.teal[aria-pressed='true'] { background: linear-gradient(90deg, var(--teal), var(--teal-2)); }
+.tab.orange[aria-pressed='true'] { background: linear-gradient(90deg, var(--orange), var(--orange-2)); }
+.tab.purple[aria-pressed='true'] { background: linear-gradient(90deg, var(--purple), var(--purple-2)); }
+.tab[aria-pressed='true'] .count { background: rgb(255 255 255 / .25); }
+/* בטלפון הלשונית כבר אומרת איזו רשימה זו, אז הכותרת הצבעונית של העמודה מיותרת */
+.tabs + .column > h3 { display: none; }
+
+.fab {
+  position: fixed; inset-inline-end: 1.25rem; bottom: calc(1.25rem + env(safe-area-inset-bottom)); z-index: 10;
+  display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--teal-2), var(--teal)); color: #fff; box-shadow: 0 6px 16px rgb(19 128 138 / .4);
+}
+.fab .icon { width: 28px; height: 28px; }
+/* מקום בתחתית, כדי שהכפתור הצף לא יסתיר את הכרטיס האחרון */
+.home:has(.fab) { padding-bottom: 5rem; }

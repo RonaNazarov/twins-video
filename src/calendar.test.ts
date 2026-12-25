@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, groupByDay, shortDate, showPhone, toItems, weekDays, weekStart } from './calendar'
+import { addDays, dayCount, dayDots, groupByDay, pickDay, shortDate, showPhone, toItems, weekDays, weekLabel, weekStart, type CalendarItem } from './calendar'
 
 describe('היומן השבועי', () => {
   it('השבוע מתחיל ביום ראשון', () => {
@@ -32,5 +32,35 @@ describe('היומן השבועי', () => {
     expect(sunday.items[0].customerId).toBe('j2')
     expect(sunday.items[1]).toMatchObject({ kind: 'event', location: 'אולם', photographer: 'אבי' })
     expect(monday.items).toEqual([])
+  })
+})
+
+describe('רצועת השבוע בטלפון', () => {
+  const item = (kind: 'event' | 'meeting', n: number): CalendarItem => ({
+    key: `${kind}-${n}`, kind, day: '2026-12-25', time: '10:00', title: '', customerId: '', name: '', phone: '',
+    location: null, photographer: null,
+  })
+
+  it('תווית השבוע', () => {
+    expect(weekLabel('2026-12-20')).toBe('20-26')
+    expect(weekLabel('2026-12-27')).toBe('27.12-2.1')
+  })
+
+  it('נקודה לכל פגישה ואירוע, עד 3', () => {
+    expect(dayDots([])).toEqual({ dots: [], more: false })
+    expect(dayDots([item('meeting', 1), item('event', 2)])).toEqual({ dots: ['meeting', 'event'], more: false })
+    const four = [item('event', 1), item('event', 2), item('meeting', 3), item('meeting', 4)]
+    expect(dayDots(four)).toEqual({ dots: ['event', 'event', 'meeting'], more: true })
+  })
+
+  it('כמה יש ביום', () => {
+    expect(dayCount([])).toBe('')
+    expect(dayCount([item('meeting', 1), item('event', 2)])).toBe('פגישה אחת · אירוע אחד')
+    expect(dayCount([item('event', 1), item('event', 2)])).toBe('2 אירועים')
+  })
+
+  it('היום שנבחר כשעוברים שבוע', () => {
+    expect(pickDay('2026-12-20', '2026-12-25')).toBe('2026-12-25')
+    expect(pickDay('2026-12-27', '2026-12-25')).toBe('2026-12-27')
   })
 })

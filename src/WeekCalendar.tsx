@@ -7,14 +7,11 @@ import {
 import { todayInIsrael } from './lead'
 import { Icon } from './icons'
 
-/** יומן שבועי: אירועים ופגישות, יום אחרי יום, לפי השעה */
-export default function WeekCalendar({ client }: { client: SupabaseClient }) {
-  const today = todayInIsrael()
-  const [start, setStart] = useState(weekStart(today))
+/** האירועים והפגישות של שבוע אחד. משותף ליומן במחשב ולרצועת השבוע בטלפון */
+export function useWeekItems(client: SupabaseClient, start: string) {
   const [items, setItems] = useState<CalendarItem[]>()
   const [failed, setFailed] = useState(false)
-  const days = weekDays(start)
-  const end = days[6]
+  const end = addDays(start, 6)
 
   useEffect(() => {
     let current = true
@@ -35,6 +32,17 @@ export default function WeekCalendar({ client }: { client: SupabaseClient }) {
     })
     return () => { current = false }
   }, [client, start, end])
+
+  return { items, failed }
+}
+
+/** יומן שבועי (במחשב): אירועים ופגישות, יום אחרי יום, לפי השעה */
+export default function WeekCalendar({ client }: { client: SupabaseClient }) {
+  const today = todayInIsrael()
+  const [start, setStart] = useState(weekStart(today))
+  const { items, failed } = useWeekItems(client, start)
+  const days = weekDays(start)
+  const end = days[6]
 
   return (
     <section className="week" aria-labelledby="week-title">

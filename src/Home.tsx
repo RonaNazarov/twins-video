@@ -7,6 +7,22 @@ import { showPhone } from './calendar'
 import { readyMessage, whatsappTo } from './personal'
 import { Icon, type IconName } from './icons'
 import WeekCalendar from './WeekCalendar'
+import WeekStrip from './WeekStrip'
+
+// מעל הרוחב הזה (מחשב) רואים את היומן המלא ואת שלוש העמודות. מתחתיו (טלפון) רצועת שבוע ולשוניות
+const WIDE = '(min-width: 64rem)'
+
+/** האם המסך רחב. מתעדכן כשמשנים את גודל החלון */
+function useWide() {
+  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches)
+  useEffect(() => {
+    const media = window.matchMedia(WIDE)
+    const update = () => setWide(media.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+  return wide
+}
 
 export default function Home({ client }: { client: SupabaseClient }) {
   const [customers, setCustomers] = useState<BoardCustomer[]>()
@@ -22,11 +38,12 @@ export default function Home({ client }: { client: SupabaseClient }) {
   }, [client])
 
   const searching = query.trim() !== ''
+  const wide = useWide()
 
   return (
     <div className="home">
       <div className="home-actions">
-        <a className="primary new-lead" href="#/new"><Icon name="plus" /> פנייה חדשה מלקוח</a>
+        {wide && <a className="primary new-lead" href="#/new"><Icon name="plus" /> פנייה חדשה מלקוח</a>}
         <label className="search-box">
           <Icon name="search" />
           <input type="search" aria-label="חיפוש לקוח לפי שם, טלפון או אירוע" placeholder="חיפוש לקוח לפי שם, טלפון או אירוע…"
@@ -39,35 +56,62 @@ export default function Home({ client }: { client: SupabaseClient }) {
 
       {/* בזמן חיפוש מוצגות רק התוצאות, מיד מתחת לשדה */}
       {customers && searching && <SearchResults customers={searchCustomers(customers, query)} />}
-      {!searching && <WeekCalendar client={client} />}
-      {customers && !searching && <Board customers={customers} />}
+      {!searching && (wide ? <WeekCalendar client={client} /> : <WeekStrip client={client} />)}
+      {customers && !searching && <Board customers={customers} wide={wide} />}
+      {/* בטלפון: כפתור צף לפנייה חדשה, תמיד בהישג האגודל */}
+      {!wide && <a className="fab" href="#/new" aria-label="פנייה חדשה מלקוח"><Icon name="add" /></a>}
     </div>
   )
 }
 
-function Board({ customers }: { customers: BoardCustomer[] }) {
+function Board({ customers, wide }: { customers: BoardCustomer[]; wide: boolean }) {
   const today = todayInIsrael()
   const { website, callBack, active } = board(customers)
+  // שלוש העמודות. בטלפון אותן עמודות בדיוק, אבל רואים אחת בכל פעם לפי הלשונית
+  const columns: (ColumnProps & { key: Tab; short: string })[] = [
+    { key: 'website', short: 'פניות חדשות', color: 'teal', icon: 'inbox', title: 'פניות חדשות מהאתר', tag: 'חדש', items: website,
+      details: (c) => `נשלחה ${waitingSince(c.created_at)}` },
+    { key: 'callBack', short: 'לחזור אליהם', color: 'orange', icon: 'alarm', title: 'לקוחות לחזור אליהם', tag: 'לטיפול', items: callBack,
+      late: (c) => isDue(c, today),
+      details: (c) => (c.wait_until ? `לחזור עד ${showDate(c.wait_until)}` : ''),
+      action: (c) => isDue(c, today) && <a className="pill orange" href={`tel:${c.phone}`}><Icon name="phone" /> להתקשר עכשיו</a> },
+    { key: 'active', short: 'עבודות פעילות', color: 'purple', icon: 'check', title: 'עבודות פעילות', tag: 'בטיפול', items: active,
+      action: (c) => needsReadyMessage(c) && c.drive_link && (
+        <a className="pill green" href={whatsappTo(c.phone, readyMessage(c.customer_name, c.drive_link))} target="_blank" rel="noreferrer">
+          <Icon name="message" /> שליחת הודעה
+        </a>
+      ) },
+  ]
+  // הלשונית הראשונה שיש בה לקוחות
+  const [tab, setTab] = useState<Tab>(() => columns.find((c) => c.items.length)?.key ?? 'website')
+
+  if (!wide) {
+    const { key: _key, short: _short, ...shown } = columns.find((c) => c.key === tab)!
+    return (
+      <section className="board" aria-label="לוח פניות ולקוחות">
+        <div className="tabs" role="group" aria-label="איזו רשימה להציג">
+          {columns.map((c) => (
+            <button key={c.key} type="button" className={`tab ${c.color}`} aria-pressed={c.key === tab} onClick={() => setTab(c.key)}>
+              {c.short} <span className="count">{c.items.length}</span>
+            </button>
+          ))}
+        </div>
+        <Column {...shown} />
+      </section>
+    )
+  }
+
   return (
     <section className="board" aria-labelledby="board-title">
       <h2 id="board-title">לוח פניות ולקוחות</h2>
       <div className="columns">
-        <Column color="teal" icon="inbox" title="פניות חדשות מהאתר" tag="חדש" items={website}
-          details={(c) => `נשלחה ${waitingSince(c.created_at)}`} />
-        <Column color="orange" icon="alarm" title="לקוחות לחזור אליהם" tag="לטיפול" items={callBack}
-          late={(c) => isDue(c, today)}
-          details={(c) => (c.wait_until ? `לחזור עד ${showDate(c.wait_until)}` : '')}
-          action={(c) => isDue(c, today) && <a className="pill orange" href={`tel:${c.phone}`}><Icon name="phone" /> להתקשר עכשיו</a>} />
-        <Column color="purple" icon="check" title="עבודות פעילות" tag="בטיפול" items={active}
-          action={(c) => needsReadyMessage(c) && c.drive_link && (
-            <a className="pill green" href={whatsappTo(c.phone, readyMessage(c.customer_name, c.drive_link))} target="_blank" rel="noreferrer">
-              <Icon name="message" /> שליחת הודעה
-            </a>
-          )} />
+        {columns.map(({ key, short: _short, ...c }) => <Column key={key} {...c} />)}
       </div>
     </section>
   )
 }
+
+type Tab = 'website' | 'callBack' | 'active'
 
 type ColumnProps = {
   color: 'teal' | 'orange' | 'purple'
