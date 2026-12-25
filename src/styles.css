@@ -492,6 +492,8 @@ a.primary { display: grid; place-items: center; min-height: 56px; border-radius:
 }
 .fold { border: 1px solid var(--card-line); border-radius: 12px; background: #fff; }
 .fold.part.event-box, .fold.part.reminders { padding: 0; }
+/* פרטי האירוע בסגול, כמו במחשב וכמו האירועים ביומן */
+.fold.event-box { border-color: #b9a6e6; background: #f7f3fd; }
 .fold > summary { list-style: none; display: flex; align-items: center; gap: .5rem; min-height: 52px; padding: .5rem .8rem; cursor: pointer; }
 .fold > summary::-webkit-details-marker { display: none; }
 .fold > summary b { flex: none; display: flex; align-items: center; gap: .35rem; }
