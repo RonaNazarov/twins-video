@@ -64,5 +64,14 @@ report('סימון "ההודעה נשלחה" בלי התחברות נחסם', se
 const status = await call('/rest/v1/rpc/job_status', 'POST', { code: crypto.randomUUID() })
 report('העמוד האישי עם קוד מומצא לא מחזיר כלום', status.status === 200 && Array.isArray(status.body) && status.body.length === 0, `${status.status} ${JSON.stringify(status.body)}`)
 
-console.log(failed ? `${failed} בדיקות נכשלו` : 'כל הבדיקות עברו')
+// פונקציית ההקלטה: בלי התחברות היא חייבת להיחסם, כדי שזרים לא ישתמשו במפתח של Claude.
+// שולחים רק את המפתח הציבורי, כמו מי שלא מחובר. ב-Supabase שער הכניסה דוחה (401), או שהפונקציה עצמה דוחה (403)
+const voice = await fetch(url.replace(/\/$/, '') + '/functions/v1/fill-from-voice', {
+  method: 'POST',
+  headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+  body: JSON.stringify({ text: 'בדיקת אבטחה', mode: 'new', today: '2026-12-25' }),
+})
+report('פונקציית ההקלטה בלי התחברות נחסמת', voice.status === 401 || voice.status === 403, `${voice.status} ${await voice.text()}`)
+
+console.log(failed ?`${failed} בדיקות נכשלו` : 'כל הבדיקות עברו')
 process.exitCode = failed ? 1 : 0
