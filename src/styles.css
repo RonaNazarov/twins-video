@@ -373,3 +373,25 @@ a.primary { display: grid; place-items: center; min-height: 56px; border-radius:
   .status-card { padding: 2.5rem 2rem; }
   .steps strong { font-size: 1rem; }
 }
+
+/* ===== הקלטה ומילוי שדות עם AI ===== */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.voice { display: grid; gap: .6rem; padding: 1rem; border: 1px solid #f2c98a; border-radius: 12px; background: #fffaf2; }
+.voice h2 { margin: 0; }
+.voice h2 .icon { color: var(--orange); }
+.voice .hint { margin: 0; color: var(--muted); font-size: .9rem; }
+.voice-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.langs { display: flex; gap: .25rem; }
+.record {
+  display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: 0 1.1rem; border-radius: 999px;
+  background: var(--orange); border: 1px solid var(--orange); color: #fff; font-weight: 600;
+}
+.record.on { background: var(--error); border-color: var(--error); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .75; } }
+@media (prefers-reduced-motion: reduce) { .record.on { animation: none; } }
+.voice textarea { background: #fff; }
+.voice .secondary { display: inline-flex; align-items: center; gap: .4rem; }
+.doubts { padding: .6rem .8rem; border-radius: 10px; background: #fdf1df; color: #7a4100; }
+.doubts ul { margin: .3rem 0 0; padding-inline-start: 1.2rem; }
+/* שדה שה-AI מילא: מסומן עד שהצלם משנה אותו */
+.file input.ai, .file select.ai, .file textarea.ai { background: #fff6c8; border-color: #e0b400; box-shadow: 0 0 0 2px rgb(224 180 0 / .25); }
